@@ -1,0 +1,89 @@
+# TODO: update to the renamed tools (30 Dec)
+
+Adapt the pipeline to `bpcsr2fasta` (was `protgraph_bpcsr_reader` / `bpcsr_to_fasta`,
+https://github.com/Sengenhoff-tim/bpcsr2FASTA) and `variants2uniprot` (was
+`ENST2UniProt-mapper` / `sp_embl_builder`, https://github.com/Sengenhoff-tim/variants2uniprot),
+passing all their flags, as close to nf-core as the decisions below allow.
+
+The uncommitted work from before is in `git stash` ("WIP before the tool update (30 Dec)");
+what was worth keeping is redone in the steps below.
+
+## Decisions
+
+- **Settings:** flags that change the results are `val()` inputs of the modules;
+  performance and system flags go to `ext.args`, built in `conf/modules.config` from
+  params. Every flag of a tool is listed there, also when its param is null (null leaves
+  the tool's own default). Full `ext.args` for everything (nf-core) is deferred.
+- **Extra args:** `extra_variants2uniprot_args`, `extra_protgraph_args` (replaces
+  `protgraph_additional_params`) and `extra_bpcsr2fasta_args`, appended last to the tool's
+  `ext.args`; they also reach hidden knobs (`--bucket_size`, `--batch_kib`). A repeated
+  flag is an error in the two Rust tools (clap), but protgraph (argparse) silently takes
+  the last one: say so in `docs/usage.md`.
+- **Params named like the tool flags** (`api_timeout_secs`, not `merger_timeout_secs`;
+  `ensure_accessions`, not `uniprot_accessions`). `ebi_variants` and `ebi_source_type` go:
+  variants2uniprot dropped EBI.
+- **Defaults:** `protgraph_elbpcsr_pdb` 2 (the 29 Dec recheck: 5 pdbs gave +66% file size
+  and ~30% wall, no gain), `min_da` 100 (below it only the empty peptide differs), gzipped
+  output.
+- **Exclude list:** the 8 accessions left out of the production runs (titin, mucin-16, …;
+  `/home/ubuntu/thp1_test_run/exclude_accessions.txt`) become the default
+  `exclude_accessions`. Provisional, chosen by hand, not by a rule: documented in
+  `assets/README.md`, `docs/usage.md` and the schema. The old 162-accession
+  `missing_ids.txt` (before the problem cases were narrowed down; its titin line was
+  broken, `Q8WZ42A4D161`) is dropped.
+- **Images:** local Dockerfiles, cloning `main`; no build-arg ref (the version comes from
+  `--version`, `0.1.0-dev`). One image for `bpcsr2fasta` and `recover_metadata`.
+  Bioconda deferred. No Singularity URLs: not needed outside nf-core proper, and
+  Nextflow converts plain Docker names for Singularity itself.
+- **protgraph 0.3.13** (newest on biocontainers and PyPI), if the check below passes.
+- **References:** plain path params, no download module: a wrong release would introduce
+  errors the user doesn't see. `docs/usage.md` gets an explicit section, like
+  variants2uniprot's "Data sources example (human)".
+- **Outputs:** one central `${outdir}/database/`.
+- **Recovery:** input agnostic, no converters. Expected uses: in mspepid after FDR (A) and
+  a recover mode here (B).
+- **Resources:** nf-core template defaults in `conf/base.config` again (the 2 GB
+  everywhere was local).
+
+## Steps (one commit each)
+
+0. [x] Stash the old work. [x] The 8-accession exclude list as
+   `assets/exclude_accessions.txt` with `assets/README.md`; [ ] default of `exclude_accessions` (with step 3/6).
+1. [x] Images (cloning `main`: builds only once `dev` is merged into `main` in both tool repos): `bin/Docker/bpcsr2fasta.Dockerfile`, `bin/Docker/variants2uniprot.Dockerfile`
+   (clone `main`, binaries under their real names), tags `bpcsr2fasta:dev` and
+   `variants2uniprot:dev`, `setup.sh`.
+2. [ ] `BPCSR2FASTA` (was CREATEPRECURSERFASTA): `val()` for max_variants, max_ptms,
+   max_missed_cleavages, bounds, zip_output (`--no_zip` when false: today's `--zip` makes
+   every run fail); `--threads`/`--memory` from `task`; zip level, passes, no_keep_graphs,
+   max_file_handles, log level via `ext.args`; one emit per output file and the log;
+   version from `--version`; stub; `meta.yml`.
+3. [ ] `VARIANTS2UNIPROT` (was ADDVARIANTS): path inputs sample variants, uniprot_xml,
+   ensembl_fasta, ensembl_idmapping, ensure_accessions, exclude_accessions (`[]` if
+   absent); `val()` for include_uniprot_variants, uniprot_api_fallback,
+   ensembl_api_fallback; `--api-*` and `--log-dir` via `ext.args`; no hardcoded paths;
+   drop `assets/TRS_idmap.txt.gz`; log dir as emit; version from `--version`.
+4. [ ] References in `docs/usage.md` (no download).
+5. [ ] `PROTGRAPH`: one image for all engines (0.3.13), `--num_of_processes ${task.cpus}`,
+   pdb default 2, `extra_protgraph_args`.
+6. [ ] Params, schema, init subworkflow: new/removed params with correct descriptions;
+   performance params feed `ext.args`; fix the swapped `ch_mzml`/`aa_changes` names.
+7. [ ] Outputs to `${outdir}/database/`, the `.bpcsr` included (`link` mode suggested).
+8. [ ] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
+   (`[meta, database_dir, ids_file]`), `--mode recover --database <dir> --ids_file <file>`.
+9. [x] `conf/base.config` back to the nf-core template (labels, `maxRetries 1`).
+10. [ ] Small test dataset (a few variants, XML/FASTA/id mapping cut to a few proteins, a
+    tiny mzML), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
+    README, `docs/usage.md`, `docs/output.md`, CHANGELOG.
+
+## protgraph 0.3.13 check (30 Dec, `/home/ubuntu/bench_scratch/pg0313/`)
+
+First 2000 entries of the production flat file, production flags (`-elbpcsr_pdb 2`):
+0.3.12 60.3 s, 0.3.13 58.0 s; `.bpcsr` the same size (168,269,217 bytes) but not
+byte-identical (graph order: protgraph builds in parallel). bpcsr2fasta reads both: the
+same counts (18,046,082 peptides, 18,151,489 accession ids), digest fingerprints differ
+(they may depend on accession numbering, which follows graph order). Pending: an
+**Order-free comparison passes:** per peptide, sequence + sorted accession names,
+hashed and sorted: identical for both (18,046,082 peptides, `dae30cd3…`), the same
+accession names; only their numbering differs (it follows graph order). Running: the full
+production build with 0.3.13 (`full.sh`, `full.log`), compared by size and counts with the
+0.3.12 production file (922,041,765 peptides, 1,157,647,294 accession ids).
