@@ -39,7 +39,8 @@ what was worth keeping is redone in the steps below.
 - **References:** plain path params, no download module: a wrong release would introduce
   errors the user doesn't see. `docs/usage.md` gets an explicit section, like
   variants2uniprot's "Data sources example (human)".
-- **Outputs:** one central `${outdir}/database/`.
+- **Outputs:** one directory per sample, `${outdir}/samples/<sample>/` (not "database": in
+  proteomics that is the search FASTA alone, and the directory holds more).
 - **Recovery:** input agnostic, no converters. Expected uses: in mspepid after FDR (A) and
   a recover mode here (B).
 - **Resources:** nf-core template defaults in `conf/base.config` again (the 2 GB
@@ -93,9 +94,16 @@ what was worth keeping is redone in the steps below.
    defaults); stub run of the whole pipeline, 2 samples, 10/10; a mistyped param, a bad
    modification and a duplicate sample fail at start. Nextflow 26.10.9 quirk: `-stub`
    puts `true` into `args`, so stub runs warn about a positional argument.
-7. [ ] Outputs to `${outdir}/database/`, the `.bpcsr` included (`link` mode suggested).
+7. [x] Outputs to `${outdir}/samples/<sample>/`: the five bpcsr2fasta files, `database.bpcsr`,
+   `ranges.csv`, `logs/` (bpcsr2fasta log, variants2uniprot log directory, protgraph
+   statistics). Nothing else published (default `publishDir` off). `publish_dir_mode`
+   stays the user's choice (`copy`); `docs/output.md` explains `link`/`symlink`. The
+   BPCSR2FASTA `database` (directory) emit is gone: Nextflow publishes files inside an
+   output directory only as part of it, and publishing a directory replaced
+   `samples/<sample>/` and deleted the other files (checked). Recovery (8) reads the
+   published directory. Checked with stub runs (fresh, resumed, `--zip_output false`).
 8. [ ] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
-   (`[meta, database_dir, ids_file]`), `--mode recover --database <dir> --ids_file <file>`.
+   (`[meta, sample_dir, ids_file]`), `--mode recover --sample_dir <outdir>/samples/<sample> --ids_file <file>`.
 9. [x] `conf/base.config` back to the nf-core template (labels, `maxRetries 1`).
 11. [ ] Ranges instead of mzML (added 30 Dec; before 10): samplesheet column `ranges`, a
     ready query file (`lower,upper` header, one mass range per line, as bpcsr2fasta reads
@@ -105,7 +113,7 @@ what was worth keeping is redone in the steps below.
     pipeline beyond the schema; bpcsr2fasta rejects a malformed file with the line.
 12. [ ] Variants optional (added 30 Dec; before 10): `aa_changes` may be empty in the
     samplesheet. Such rows skip BCFTOOLSPLUGINSPLITVEP and pass `[]` as sample variants,
-    so the database holds UniProt's known variants only (`include_uniprot_variants`;
+    so the FASTA holds UniProt's known variants only (`include_uniprot_variants`;
     with that off as well, the reference proteins only). To decide when doing it: rows
     without variants all build the same flat file and graphs, so build them once and
     share them (keyed by the references, not the sample) instead of once per sample.

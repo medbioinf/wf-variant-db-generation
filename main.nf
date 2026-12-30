@@ -33,7 +33,7 @@ params {
     input: Path
     zip_output: Boolean = true
 
-    // Database contents
+    // What the search FASTA holds
     features: String = 'VARIANT,VAR_SEQ'
     digestion: String = 'trypsin'
     min_da: Integer = 100

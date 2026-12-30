@@ -2,7 +2,7 @@
 // bpcsr2fasta (https://github.com/mpc-bioinformatics/ProtGraph).
 //
 // -elbpcsr and -amw are fixed: bpcsr2fasta reads the .bpcsr, and without the monoisotopic
-// weights every peptide weighs 0, so the database comes out empty (with only a warning).
+// weights every peptide weighs 0, so the FASTA comes out empty (with only a warning).
 // Settings that change the graphs are inputs; the export's tuning comes from
 // task.ext.args (conf/modules.config). ProtGraph's peptide filters (--pep_*) only act on
 // its own peptide exports, not on the .bpcsr, so they are not set.

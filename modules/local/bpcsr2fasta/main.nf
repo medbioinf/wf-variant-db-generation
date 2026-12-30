@@ -20,8 +20,10 @@ process BPCSR2FASTA {
     val upper_bound           // highest peptide mass searched, in Da
     val zip_output            // gzip peptides.fasta, metadata.bin and accessions.csv
 
+    // One output per file and no output for the directory: Nextflow publishes files inside
+    // an output directory only as part of it, and a published directory replaces what is
+    // already at its target (the sample's directory, see conf/modules.config).
     output:
-    tuple val(meta), path("${prefix}", type: 'dir')         , emit: database
     tuple val(meta), path("${prefix}/peptides.fasta{,.gz}") , emit: fasta
     tuple val(meta), path("${prefix}/metadata.bin{,.gz}")   , emit: metadata
     tuple val(meta), path("${prefix}/accessions.csv{,.gz}") , emit: accessions

@@ -6,13 +6,51 @@ This document describes the output produced by the pipeline.
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+The pipeline is built using [Nextflow](https://www.nextflow.io/). Everything a search
+needs, and everything needed to trace a peptide back to its proteins and variants later,
+is published to one directory per sample:
 
+- [Samples](#samples) - the search FASTA of each sample, with what belongs to it
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+
+Intermediate files (the split variants, the UniProt flat file ProtGraph reads) stay in the
+work directory.
+
+### Samples
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `samples/<sample>/`
+  - `peptides.fasta.gz`: the peptides in the sample's mass ranges, each sequence once.
+    Headers are `>pg|<start>:<count - 1>`: the peptide's entries in `metadata.bin.gz`.
+  - `metadata.bin.gz`: per peptide, the ids of the accessions it occurs in, in FASTA order.
+  - `accessions.csv.gz`: accession id to accession (`id,accession`).
+  - `graphs.idx`: where each graph starts in `database.bpcsr`, for `recover_metadata`.
+  - `run_params.txt`: the limits and merged mass ranges of the run.
+  - `database.bpcsr`: the ProtGraph graphs the peptides were read from.
+  - `ranges.csv`: the query mass ranges, from the sample's mzML.
+  - `logs/`
+    - `bpcsr2fasta.log`: the bpcsr2fasta run (input, passes, output, warnings).
+    - `variants2uniprot/`: the variants2uniprot run, with every skipped or dropped
+      record.
+    - `protgraph_statistics.csv`: per protein, the size of its graph.
+
+</details>
+
+With `--zip_output false` the first three files are not gzipped.
+
+`peptides.fasta.gz` is the search FASTA. The recovery files, `metadata.bin.gz`,
+`accessions.csv.gz`, `graphs.idx`, `run_params.txt` and `database.bpcsr`, belong together: bpcsr2fasta's
+`recover_metadata` reads them to list, for given peptides, every path they come from, with
+its protein, position, variants and modifications. Keep them with the FASTA, and don't mix files of different runs.
+
+The files are large (for a human proteome with variants, several GB each). They are
+copied by default. `--publish_dir_mode link` (hard links, same file system only) avoids
+the copies, and the files stay when the work directory is deleted. `symlink` avoids them
+too, but the links break when the work directory is deleted.
 
 ### Pipeline information
 

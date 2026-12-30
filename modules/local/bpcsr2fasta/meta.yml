@@ -54,22 +54,13 @@ input:
       description: Gzip peptides.fasta, metadata.bin and accessions.csv
 
 output:
-  database:
-    - - meta:
-          type: map
-          description: Groovy Map containing sample information
-      - "${prefix}":
-          type: directory
-          description: |
-            The output directory: everything below, which recover_metadata reads
-            together with the .bpcsr
   fasta:
     - - meta:
           type: map
           description: Groovy Map containing sample information
       - "${prefix}/peptides.fasta{,.gz}":
           type: file
-          description: The deduplicated peptides, headers `>pg|<id>:<count>`
+          description: The peptides, each sequence once, headers `>pg|<start>:<count - 1>`
           pattern: "peptides.fasta{,.gz}"
   metadata:
     - - meta:
@@ -77,7 +68,7 @@ output:
           description: Groovy Map containing sample information
       - "${prefix}/metadata.bin{,.gz}":
           type: file
-          description: Per peptide, where it occurs (graph, path, variants)
+          description: Per peptide, the ids of the accessions it occurs in, in FASTA order
           pattern: "metadata.bin{,.gz}"
   accessions:
     - - meta:
@@ -85,7 +76,7 @@ output:
           description: Groovy Map containing sample information
       - "${prefix}/accessions.csv{,.gz}":
           type: file
-          description: Accession number to accession name
+          description: Accession id to accession (`id,accession`)
           pattern: "accessions.csv{,.gz}"
   graph_index:
     - - meta:
