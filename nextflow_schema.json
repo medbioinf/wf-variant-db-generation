@@ -130,8 +130,15 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": ["outdir"],
             "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["build", "recover"],
+                    "default": "build",
+                    "description": "`build`: a search FASTA per sample of `--input`. `recover`: the metadata of given peptides of a built sample (`--sample_dir`, `--ids_file`).",
+                    "fa_icon": "fas fa-random"
+                },
                 "input": {
                     "type": "string",
                     "format": "file-path",
@@ -139,7 +146,7 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
+                    "description": "Path to comma-separated file containing information about the samples in the experiment. Required in build mode.",
                     "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
                     "fa_icon": "fas fa-file-csv"
                 },
@@ -153,6 +160,32 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Gzip peptides.fasta, metadata.bin and accessions.csv (bpcsr2fasta without `--no_zip`)."
+                }
+            }
+        },
+        "metadata_recovery_options": {
+            "title": "Metadata recovery options",
+            "type": "object",
+            "fa_icon": "fas fa-search",
+            "description": "With `--mode recover`: for given peptides of a built sample, every path they come from, with protein, positions, variants and modifications (bpcsr2fasta's recover_metadata). Written to `<outdir>/recovered/<sample>.recovered.csv`.",
+            "default": "",
+            "properties": {
+                "sample_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "A sample directory of a build run, `<outdir>/samples/<sample>`, with its recovery files and `database.bpcsr`."
+                },
+                "ids_file": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Peptide ids, one per line: the `s` of the FASTA header `>pg|s:c`."
+                },
+                "extra_recover_metadata_args": {
+                    "type": "string",
+                    "description": "Further recover_metadata arguments, appended last, e.g. `--ids` or other limits and ranges for the EMITTED column (`--queries`, `--max_variants`, ...). A flag also set by the pipeline is an error.",
+                    "hidden": true
                 }
             }
         },
@@ -394,6 +427,9 @@
             "$ref": "#/$defs/input_output_options"
         },
         {
+            "$ref": "#/$defs/metadata_recovery_options"
+        },
+        {
             "$ref": "#/$defs/variants2uniprot_options"
         },
         {
@@ -405,5 +441,19 @@
         {
             "$ref": "#/$defs/generic_options"
         }
-    ]
+    ],
+    "if": {
+        "properties": {
+            "mode": {
+                "const": "recover"
+            }
+        },
+        "required": ["mode"]
+    },
+    "then": {
+        "required": ["sample_dir", "ids_file"]
+    },
+    "else": {
+        "required": ["input"]
+    }
 }

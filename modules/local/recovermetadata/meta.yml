@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "recovermetadata"
+description: |
+  For given peptides of a bpcsr2fasta run, lists every path they come from in the
+  ProtGraph graphs, with protein, positions, missed cleavages, variants, modifications,
+  mass and whether the run's settings emit it.
+keywords:
+  - proteomics
+  - peptides
+  - variants
+  - protgraph
+  - metadata
+tools:
+  - "recover_metadata":
+      description: "Recovers how output peptides of bpcsr2fasta were built"
+      homepage: "https://github.com/Sengenhoff-tim/bpcsr2FASTA"
+      documentation: "https://github.com/Sengenhoff-tim/bpcsr2FASTA#recovering-how-peptides-were-built"
+      tool_dev_url: "https://github.com/Sengenhoff-tim/bpcsr2FASTA"
+      doi: ""
+      licence: null
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - run_dir:
+        type: directory
+        description: |
+          Output directory of the bpcsr2fasta run: peptides.fasta, metadata.bin,
+          accessions.csv, graphs.idx and run_params.txt, plain or gzipped
+    - graphs:
+        type: file
+        description: The run's .bpcsr (it may have moved since the run, but not changed)
+        pattern: "*.bpcsr"
+    - ids_file:
+        type: file
+        description: Peptide ids, one per line, the `s` of the FASTA header `>pg|s:c`
+
+output:
+  csv:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}.recovered.csv":
+          type: file
+          description: |
+            One row per path: ID, ACC, SPOS, EPOS, MSSCLVG, VARS, PTMS, MASS, EMITTED,
+            QUALIFIERS (see the bpcsr2fasta README)
+          pattern: "*.recovered.csv"
+  versions_recover_metadata:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "recover_metadata":
+          type: string
+          description: The name of the tool
+      - "recover_metadata --version | sed 's/^recover_metadata //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - recover_metadata:
+          type: string
+          description: The name of the tool
+      - recover_metadata --version | sed 's/^recover_metadata //':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@sengenhoff-tim"
+maintainers:
+  - "@sengenhoff-tim"

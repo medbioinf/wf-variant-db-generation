@@ -150,6 +150,31 @@ outdir: './results/'
 
 You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
 
+### Recovering how peptides were built
+
+A search hit gives a peptide id: the `s` of its FASTA header `>pg|s:c`. To see where the
+peptide comes from (every path in the graphs, with protein, positions, missed cleavages,
+variants, modifications and mass), run the pipeline in recover mode on the sample's
+directory of a build run:
+
+```bash
+nextflow run nf-core-like/variant-db-generation -profile docker \
+    --mode recover \
+    --sample_dir results/samples/SAMPLE1 \
+    --ids_file ids.txt \
+    --outdir results
+```
+
+`ids.txt` holds one id per line. The result is `results/recovered/SAMPLE1.recovered.csv`
+(see [docs/output.md](output.md#recovered-metadata)). The sample directory must be
+complete and unchanged: bpcsr2fasta's `recover_metadata` reads its recovery files and
+`database.bpcsr`, and refuses a `.bpcsr` that differs from the one the run read.
+
+The `EMITTED` column says whether the run's own limits and mass ranges emit a path. For
+other ones, pass bpcsr2fasta's options through `--extra_recover_metadata_args` (e.g.
+`'--max_variants 1'`). Recovery runs from the files alone, so it also works on a sample
+directory copied elsewhere.
+
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:

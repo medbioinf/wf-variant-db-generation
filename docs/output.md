@@ -13,6 +13,7 @@ needs, and everything needed to trace a peptide back to its proteins and variant
 is published to one directory per sample:
 
 - [Samples](#samples) - the search FASTA of each sample, with what belongs to it
+- [Recovered metadata](#recovered-metadata) - with `--mode recover`: where given peptides come from
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
 Intermediate files (the split variants, the UniProt flat file ProtGraph reads) stay in the
@@ -51,6 +52,22 @@ The files are large (for a human proteome with variants, several GB each). They 
 copied by default. `--publish_dir_mode link` (hard links, same file system only) avoids
 the copies, and the files stay when the work directory is deleted. `symlink` avoids them
 too, but the links break when the work directory is deleted.
+
+### Recovered metadata
+
+Only with `--mode recover` (see [docs/usage.md](usage.md#recovering-how-peptides-were-built)).
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `recovered/`
+  - `<sample>.recovered.csv`: one row per path of each requested peptide: `ID`, `ACC`
+    (accession of the isoform the path runs through), `SPOS`/`EPOS` (first and last
+    residue), `MSSCLVG`, `VARS`, `PTMS`, `MASS` (Da), `EMITTED` (whether the run's
+    limits and mass ranges emit this path) and `QUALIFIERS` (of the path's edges). A
+    peptide can come from several paths, e.g. from the reference and from a variant.
+
+</details>
 
 ### Pipeline information
 

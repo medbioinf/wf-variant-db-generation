@@ -85,9 +85,10 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .set { ch_samplesheet }
+    // Only in build mode; --mode recover has no samplesheet
+    def ch_samplesheet = input
+        ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        : channel.empty()
 
     emit:
     samplesheet = ch_samplesheet // channel: [ meta, vcf, mzml ]

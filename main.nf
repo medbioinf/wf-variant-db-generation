@@ -16,6 +16,7 @@
 include { VARIANT_DB_GENERATION  } from './workflows/variant-db-generation'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_variant-db-generation_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_variant-db-generation_pipeline'
+include { RECOVER_METADATA        } from './subworkflows/local/recover_metadata'
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     PARAMETERS
@@ -29,9 +30,18 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_vari
 */
 
 params {
+    // Mode: build the search FASTA per sample (--input), or recover the metadata of
+    // peptides of a built sample (--sample_dir, --ids_file)
+    mode: String = 'build'
+
     // Input/output
-    input: Path
+    input: Path?                    // required in build mode
     zip_output: Boolean = true
+
+    // Metadata recovery (mode recover)
+    sample_dir: Path?               // <outdir>/samples/<sample> of a build run
+    ids_file: Path?                 // peptide ids, one per line (the s of >pg|s:c)
+    extra_recover_metadata_args: String?
 
     // What the search FASTA holds
     features: String = 'VARIANT,VAR_SEQ'
@@ -118,6 +128,8 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
 workflow {
 
     main:
+    checkModeParams()
+
     //
     // SUBWORKFLOW: Run initialisation tasks
     //
@@ -133,13 +145,27 @@ workflow {
         params.show_hidden,
     )
 
-    //
-    // WORKFLOW: Run main workflow
-    //
-    NFCORELIKE_VARIANT_DB_GENERATION (
-        PIPELINE_INITIALISATION.out.samplesheet,
-        params.outdir,
-    )
+    if (params.mode == 'recover') {
+        //
+        // SUBWORKFLOW: Recover the metadata of peptides of a built sample
+        //
+        def sample_dir = params.sample_dir
+        def graphs     = sample_dir.resolve('database.bpcsr')
+        if (!graphs.exists()) {
+            error("--sample_dir ${sample_dir} has no database.bpcsr: pass a sample directory of a build run (<outdir>/samples/<sample>)")
+        }
+        RECOVER_METADATA (
+            channel.of([ [ id: sample_dir.name ], sample_dir, graphs, params.ids_file ]),
+        )
+    } else {
+        //
+        // WORKFLOW: Run main workflow
+        //
+        NFCORELIKE_VARIANT_DB_GENERATION (
+            PIPELINE_INITIALISATION.out.samplesheet,
+            params.outdir,
+        )
+    }
 
     //
     // SUBWORKFLOW: Run completion tasks
@@ -147,6 +173,34 @@ workflow {
     PIPELINE_COMPLETION (
         params.monochrome_logs,
     )
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    FUNCTIONS
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+// The params each mode needs (also in nextflow_schema.json; checked here too, so it holds
+// with --validate_params false). --help and --version need none.
+def checkModeParams() {
+    if (params.help || params.help_full || params.version) {
+        return
+    }
+    if (params.mode == 'recover') {
+        if (!params.sample_dir || !params.ids_file) {
+            error("--mode recover needs --sample_dir (<outdir>/samples/<sample> of a build run) and --ids_file")
+        }
+        if (params.input) {
+            error("--input is for --mode build; --mode recover reads --sample_dir")
+        }
+    } else if (params.mode == 'build') {
+        if (!params.input) {
+            error("--input is required: a samplesheet (see docs/usage.md)")
+        }
+    } else {
+        error("--mode must be build or recover, not '${params.mode}'")
+    }
 }
 
 /*

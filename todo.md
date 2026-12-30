@@ -102,8 +102,16 @@ what was worth keeping is redone in the steps below.
    output directory only as part of it, and publishing a directory replaced
    `samples/<sample>/` and deleted the other files (checked). Recovery (8) reads the
    published directory. Checked with stub runs (fresh, resumed, `--zip_output false`).
-8. [ ] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
-   (`[meta, sample_dir, ids_file]`), `--mode recover --sample_dir <outdir>/samples/<sample> --ids_file <file>`.
+8. [x] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
+   (`[meta, run_dir, graphs, ids_file]`: the graphs separately, because graphs.idx keeps
+   the run's work path), `--mode recover --sample_dir <outdir>/samples/<sample> --ids_file
+   <file>`, published to `<outdir>/recovered/<sample>.recovered.csv`. Mode params checked
+   in the schema (top-level if/then/else; nf-core lint crashes on non-`$ref` entries in
+   `allOf`) and in `main.nf` (also with `--validate_params false`). `extra_recover_metadata_args`.
+   recover_metadata writes no log file (stderr). Checked: a real recovery gives the same
+   CSV as a direct run; stub; 6 wrong-parameter cases fail at start with a message; the
+   build stub still passes. Not done: the versions YAML in recover mode (collected only
+   in the build workflow).
 9. [x] `conf/base.config` back to the nf-core template (labels, `maxRetries 1`).
 11. [ ] Ranges instead of mzML (added 30 Dec; before 10): samplesheet column `ranges`, a
     ready query file (`lower,upper` header, one mass range per line, as bpcsr2fasta reads
@@ -117,6 +125,11 @@ what was worth keeping is redone in the steps below.
     with that off as well, the reference proteins only). To decide when doing it: rows
     without variants all build the same flat file and graphs, so build them once and
     share them (keyed by the references, not the sample) instead of once per sample.
+13. [ ] Recovery `--verbose` (added 30 Dec; after bpcsr2fasta's todo section 6): once
+    `recover_metadata` has it, a Boolean `recover_verbose` passed to the module (default
+    false: peptide id to accession only; true: the full rows with positions, missed
+    cleavages, variants, modifications, mass, EMITTED, qualifiers); schema,
+    `docs/usage.md`, `docs/output.md`.
 10. [ ] Small test dataset (a few variants, XML/FASTA/id mapping cut to a few proteins, a
     tiny mzML, a ranges file, a row without variants), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
     README, `docs/usage.md`, `docs/output.md`, CHANGELOG.
