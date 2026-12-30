@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "bpcsr2fasta"
+description: |
+  Searches ProtGraph graphs (.bpcsr) for the peptides whose mass falls into one of the
+  query ranges and writes them deduplicated as FASTA, with the metadata to trace each
+  peptide back to its proteins and variants.
+keywords:
+  - proteomics
+  - peptides
+  - variants
+  - protgraph
+  - fasta
+tools:
+  - "bpcsr2fasta":
+      description: "Peptide search database from ProtGraph's binary graph export (.bpcsr)"
+      homepage: "https://github.com/Sengenhoff-tim/bpcsr2FASTA"
+      documentation: "https://github.com/Sengenhoff-tim/bpcsr2FASTA#readme"
+      tool_dev_url: "https://github.com/Sengenhoff-tim/bpcsr2FASTA"
+      doi: ""
+      licence: null
+      identifier: null
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - graphs:
+        type: file
+        description: ProtGraph graphs, exported with -elbpcsr
+        pattern: "*.bpcsr"
+    - queries:
+        type: file
+        description: Query mass ranges in Da, CSV with the header `lower,upper`, one range per line
+        pattern: "*.csv"
+  - max_variants:
+      type: integer
+      description: Variants per peptide, at most
+  - max_ptms:
+      type: integer
+      description: PTMs per peptide, at most
+  - max_missed_cleavages:
+      type: integer
+      description: Missed cleavages per peptide, at most
+  - lower_bound:
+      type: integer
+      description: Lowest peptide mass searched, in Da
+  - upper_bound:
+      type: integer
+      description: Highest peptide mass searched, in Da
+  - zip_output:
+      type: boolean
+      description: Gzip peptides.fasta, metadata.bin and accessions.csv
+
+output:
+  database:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}":
+          type: directory
+          description: |
+            The output directory: everything below, which recover_metadata reads
+            together with the .bpcsr
+  fasta:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}/peptides.fasta{,.gz}":
+          type: file
+          description: The deduplicated peptides, headers `>pg|<id>:<count>`
+          pattern: "peptides.fasta{,.gz}"
+  metadata:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}/metadata.bin{,.gz}":
+          type: file
+          description: Per peptide, where it occurs (graph, path, variants)
+          pattern: "metadata.bin{,.gz}"
+  accessions:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}/accessions.csv{,.gz}":
+          type: file
+          description: Accession number to accession name
+          pattern: "accessions.csv{,.gz}"
+  graph_index:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}/graphs.idx":
+          type: file
+          description: Offsets of the graphs in the .bpcsr, for recover_metadata
+          pattern: "graphs.idx"
+  run_params:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}/run_params.txt":
+          type: file
+          description: The settings of the run; recover_metadata takes its limits from it
+          pattern: "run_params.txt"
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}.exceptions.log":
+          type: file
+          description: The run's log (warnings, errors, progress)
+          pattern: "*.exceptions.log"
+  versions_bpcsr2fasta:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "bpcsr2fasta":
+          type: string
+          description: The name of the tool
+      - "bpcsr2fasta --version | sed 's/^bpcsr2fasta //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - bpcsr2fasta:
+          type: string
+          description: The name of the tool
+      - bpcsr2fasta --version | sed 's/^bpcsr2fasta //':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@sengenhoff-tim"
+maintainers:
+  - "@sengenhoff-tim"

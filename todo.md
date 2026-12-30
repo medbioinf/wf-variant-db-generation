@@ -52,11 +52,15 @@ what was worth keeping is redone in the steps below.
 1. [x] Images (cloning `main`: builds only once `dev` is merged into `main` in both tool repos): `bin/Docker/bpcsr2fasta.Dockerfile`, `bin/Docker/variants2uniprot.Dockerfile`
    (clone `main`, binaries under their real names), tags `bpcsr2fasta:dev` and
    `variants2uniprot:dev`, `setup.sh`.
-2. [ ] `BPCSR2FASTA` (was CREATEPRECURSERFASTA): `val()` for max_variants, max_ptms,
+2. [x] `BPCSR2FASTA` (was CREATEPRECURSERFASTA): `val()` for max_variants, max_ptms,
    max_missed_cleavages, bounds, zip_output (`--no_zip` when false: today's `--zip` makes
    every run fail); `--threads`/`--memory` from `task`; zip level, passes, no_keep_graphs,
    max_file_handles, log level via `ext.args`; one emit per output file and the log;
-   version from `--version`; stub; `meta.yml`.
+   version from `--version`; stub; `meta.yml`. Graphs and queries joined per sample
+   (`join`, fails on mismatch). Its params (`max_ptms`, `max_missed_cleavages`, `min_da`
+   100, `bpcsr2fasta_*`, `extra_bpcsr2fasta_args`) and schema group already done here;
+   the old `bpcsr_reader_*` params are gone. Checked with the local binary (zip, no zip,
+   stub) on `bench_pdbs/inputs/dense_pdb1`. nf-test for the module comes with step 10.
 3. [ ] `VARIANTS2UNIPROT` (was ADDVARIANTS): path inputs sample variants, uniprot_xml,
    ensembl_fasta, ensembl_idmapping, ensure_accessions, exclude_accessions (`[]` if
    absent); `val()` for include_uniprot_variants, uniprot_api_fallback,
@@ -74,6 +78,13 @@ what was worth keeping is redone in the steps below.
 10. [ ] Small test dataset (a few variants, XML/FASTA/id mapping cut to a few proteins, a
     tiny mzML), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
     README, `docs/usage.md`, `docs/output.md`, CHANGELOG.
+
+## Open: boolean params from the command line (Nextflow ≥ 26.04)
+
+Nextflow 26.10.9 keeps an untyped CLI param as a String: `--zip_output false` gives
+`"false"`, which Groovy treats as true (25.10.4 still converted it to a Boolean; nf-schema
+validates but does not convert back). Typed params (`params { zip_output: Boolean = true }`
+in `main.nf`) are converted. Decide with step 6: typed params block, or another way.
 
 ## protgraph 0.3.13 check (30 Dec, `/home/ubuntu/bench_scratch/pg0313/`)
 

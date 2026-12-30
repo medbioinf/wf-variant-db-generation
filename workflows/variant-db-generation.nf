@@ -8,7 +8,7 @@ include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pi
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_variant-db-generation_pipeline'
 include { ADDVARIANTS } from '../modules/local/addvariants/main.nf'
 include { PROTGRAPH } from '../modules/local/protgraph/main.nf'
-include { CREATEPRECURSERFASTA } from '../modules/local/createprecurserfasta'
+include { BPCSR2FASTA } from '../modules/local/bpcsr2fasta'
 include { BCFTOOLSPLUGINSPLITVEP } from '../modules/local/bcftoolspluginsplitvep'
 include { QUERYBUILDER } from '../modules/local/querybuilder/main.nf'
 
@@ -26,7 +26,6 @@ workflow VARIANT_DB_GENERATION {
     database_params
     merger_fetch_params
     protgraph_params
-    bpcsr_reader_params
     outdir              // path: output directory
 
     main:
@@ -41,7 +40,15 @@ workflow VARIANT_DB_GENERATION {
 
     QUERYBUILDER(ch_mzml)
 
-    CREATEPRECURSERFASTA(PROTGRAPH.out.bpcsr, QUERYBUILDER.out.csv, bpcsr_reader_params)
+    BPCSR2FASTA(
+        PROTGRAPH.out.bpcsr.join(QUERYBUILDER.out.csv, failOnMismatch: true, failOnDuplicate: true),
+        params.max_variants,
+        params.max_ptms,
+        params.max_missed_cleavages,
+        params.min_da,
+        params.max_da,
+        params.zip_output,
+    )
 
     
     //

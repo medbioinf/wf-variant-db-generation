@@ -33,7 +33,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     params_database
     params_merger_fetch
     params_protgraph
-    params_bpcsr_reader
     outdir
 
     main:
@@ -47,7 +46,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
         params_database,
         params_merger_fetch,
         params_protgraph,
-        params_bpcsr_reader,
         outdir,
     )
 }
@@ -68,7 +66,6 @@ workflow {
         // main i/o params
         params.input,
         params.outdir,
-        params.zip_output,
 
         // functional params
             
@@ -78,11 +75,9 @@ workflow {
         params.protgraph_mass_annotation,
         params.protgraph_fixed_mod,
         params.protgraph_var_mod, 
-        //params.max_misscleavages,
 
-        // bpcsr reader
-        params.max_variants,
-        params.max_misscleavages,
+        // shared with bpcsr2fasta
+        params.max_missed_cleavages,
         params.min_da,
         params.max_da,
 
@@ -116,15 +111,6 @@ workflow {
         // query builder
         params.query_builder_ppm,
 
-        // ProtGraph bpcsr reader options
-        params.bpcsr_reader_hash_bits,
-        params.bpcsr_reader_bin_size, 
-        params.bpcsr_reader_job_splits,
-        params.bpcsr_reader_job_depth,
-        params.bpcsr_reader_ch_processing_in_size,
-        params.bpcsr_reader_ch_processing_out_size,
-        params.bpcsr_reader_ch_dedup_in_size,
-        params.bpcsr_reader_ch_dedup_out_size,
     )
 
     //
@@ -136,7 +122,6 @@ workflow {
         PIPELINE_INITIALISATION.out.params_database,
         PIPELINE_INITIALISATION.out.params_merger_fetch,
         PIPELINE_INITIALISATION.out.params_protgraph,
-        PIPELINE_INITIALISATION.out.params_bpcsr_reader,
         params.outdir,
     )
     //

@@ -39,84 +39,88 @@
                 },
                 "max_variants": {
                     "type": "integer",
-                    "description": "Maximum variants per peptide. Higher values increases computation exponentially.",
+                    "description": "Sequence variants per peptide, at most (bpcsr2fasta `--max_variants`). Raising it multiplies the peptides found.",
                     "default": 3,
                     "minimum": 0,
-                    "maximum": 65535
+                    "maximum": 254
                 },
-                "max_misscleavages": {
+                "max_ptms": {
                     "type": "integer",
-                    "description": "Maximum misscleavages per pepide.",
+                    "description": "Variable modifications per peptide, at most (bpcsr2fasta `--max_ptms`). Only matters for graphs built with variable modifications. Raising it multiplies the peptides found.",
+                    "default": 3,
+                    "minimum": 0,
+                    "maximum": 254
+                },
+                "max_missed_cleavages": {
+                    "type": "integer",
+                    "description": "Missed cleavages per peptide, at most (bpcsr2fasta `--max_missed_cleavages`, protgraph `--pep_miscleavages`).",
                     "default": 3,
                     "minimum": 0,
                     "maximum": 65535
                 },
                 "min_da": {
                     "type": "integer",
-                    "description": "Minimum peptide weight in Da.",
-                    "default": 10
+                    "description": "Lowest peptide mass, in Da (bpcsr2fasta `--lower_bound`, protgraph `--pep_min_weight`). Below 100 Da only the empty peptide adds anything.",
+                    "default": 100,
+                    "minimum": 0
                 },
                 "max_da": {
                     "type": "integer",
-                    "description": "Maximum peptide weight in Da.",
-                    "default": 10000
+                    "description": "Highest peptide mass, in Da (bpcsr2fasta `--upper_bound`, protgraph `--pep_max_weight`).",
+                    "default": 10000,
+                    "minimum": 0
                 }
             },
-            "required": ["features", "digestion", "max_variants", "max_misscleavages", "min_da", "max_da"]
+            "required": [
+                "features",
+                "digestion",
+                "max_variants",
+                "max_ptms",
+                "max_missed_cleavages",
+                "min_da",
+                "max_da"
+            ]
         },
-        "bpcsr_reader_parameters": {
-            "title": "bpcsr reader parameters",
+        "bpcsr2fasta_options": {
+            "title": "bpcsr2fasta options",
             "type": "object",
-            "description": "No semantic impact on output. Controls performance.",
+            "description": "Performance and logging of bpcsr2fasta; no effect on the results. Unset leaves the tool's default. Threads and memory come from the task's resources.",
             "default": "",
             "properties": {
-                "bpcsr_reader_hash_bits": {
+                "bpcsr2fasta_zip_level": {
                     "type": "integer",
-                    "default": 9,
-                    "description": "Controls how many intermediate files are created. 2^hash_bits files are created. Guideline: intermediate binary files  \u2272 available memory/2",
                     "minimum": 0,
+                    "maximum": 9,
+                    "description": "gzip level of the output files, 0-9 (`--zip_level`; tool default 3). Ignored without `zip_output`.",
                     "hidden": true
                 },
-                "bpcsr_reader_bin_size": {
-                    "type": "number",
-                    "description": "Controls initial size of bins for graph querieing. If bins are to large, more jobs are rescheduled, if bins are too  small memory is not fully utilized.",
-                    "default": 100,
-                    "hidden": true
-                },
-                "bpcsr_reader_job_splits": {
+                "bpcsr2fasta_passes": {
                     "type": "integer",
-                    "description": "Controls how many subjobs are created once a job hits the memory limit. Rescheduling is expensive, because the  partial job is discarded.",
-                    "default": 10,
-                    "minimum": 0,
-                    "maximum": 18446744073709551616,
+                    "minimum": 1,
+                    "description": "Passes over all graphs (`--passes`; tool default 1). Splits the sequences by hash between passes, so less is spilled to disk; 2-4 only help runs that spill a lot.",
                     "hidden": true
                 },
-                "bpcsr_reader_job_depth": {
-                    "type": "integer",
-                    "description": "Controls how many times a job is allowed to split before failing.",
-                    "minimum": 0,
-                    "maximum": 255,
-                    "default": 3,
+                "bpcsr2fasta_no_keep_graphs": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "With more than one pass, read the input again in every pass instead of keeping it in memory (`--no_keep_graphs`).",
                     "hidden": true
                 },
-                "bpcsr_reader_ch_processing_in_size": {
+                "bpcsr2fasta_max_file_handles": {
                     "type": "integer",
-                    "description": "Controls how many graphs are read to memory at once during processing. Null uses internal default.Default of 2 is recommended.",
+                    "minimum": 1,
+                    "description": "Spill files open at once during the traversal (`--max_file_handles`; tool default from the open-file limit).",
                     "hidden": true
                 },
-                "bpcsr_reader_ch_processing_out_size": {
-                    "type": "integer",
-                    "description": "Controls how many sequence-metadata pairs are in memory at once during processing. Null uses internal default.",
+                "bpcsr2fasta_log_level": {
+                    "type": "string",
+                    "enum": ["info", "debug"],
+                    "description": "Detail of the log (`--log_level`; tool default info). `debug` adds memory sizing, table and writer stats and one line per graph.",
                     "hidden": true
                 },
-                "bpcsr_reader_ch_dedup_in_size": {
-                    "type": "integer",
-                    "description": "Controls how many intermediate files are read to memory at once during deduplication. Null uses internal default.",
-                    "hidden": true
-                },
-                "bpcsr_reader_ch_dedup_out_size": {
-                    "type": "integer",
-                    "description": "Controls how many sequence-metadata pairs are read to memory during deduplication. Null uses internal default.",
+                "extra_bpcsr2fasta_args": {
+                    "type": "string",
+                    "description": "Further bpcsr2fasta arguments, appended last, e.g. the hidden knobs `--batch_kib` and `--bucket_size`. A flag also set by the pipeline is an error.",
                     "hidden": true
                 }
             }
@@ -148,7 +152,7 @@
                 "zip_output": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Return zipped output files."
+                    "description": "Gzip peptides.fasta, metadata.bin and accessions.csv (bpcsr2fasta without `--no_zip`)."
                 }
             }
         },
@@ -360,7 +364,7 @@
             "$ref": "#/$defs/general_parameters"
         },
         {
-            "$ref": "#/$defs/bpcsr_reader_parameters"
+            "$ref": "#/$defs/bpcsr2fasta_options"
         },
         {
             "$ref": "#/$defs/input_output_options"

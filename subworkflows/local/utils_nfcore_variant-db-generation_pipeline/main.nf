@@ -29,7 +29,6 @@ workflow PIPELINE_INITIALISATION {
     // main i/o params
     input
     outdir          //  string: The output directory where the results will be saved
-    zip_output      //  string: Path to input samplesheet
 
     // functional params
         
@@ -41,9 +40,8 @@ workflow PIPELINE_INITIALISATION {
     var_mod 
     
 
-    // bpcsr reader
-    max_variants
-    max_misscleavages
+    // shared with bpcsr2fasta
+    max_missed_cleavages
     min_da
     max_da
 
@@ -75,15 +73,6 @@ workflow PIPELINE_INITIALISATION {
     //query builder params
     query_builder_ppm
 
-    // ProtGraph bpcsr reader options
-    bpcsr_reader_hash_bits
-    bpcsr_reader_bin_size       
-    bpcsr_reader_job_splits
-    bpcsr_reader_job_depth
-    bpcsr_reader_ch_processing_in_size
-    bpcsr_reader_ch_processing_out_size
-    bpcsr_reader_ch_dedup_in_size
-    bpcsr_reader_ch_dedup_out_size   
 
     main:
 
@@ -172,7 +161,7 @@ workflow PIPELINE_INITIALISATION {
             features,
             digestion, 
             elbpcsr_pdb, 
-            max_misscleavages,
+            max_missed_cleavages,
             min_da, 
             max_da,
             mass_annotation,
@@ -182,28 +171,6 @@ workflow PIPELINE_INITIALISATION {
             protgraph_additional_params,
         )
 
-    def bpcsr_reader_params = 
-        tuple(
-            // functional
-            max_variants,
-            max_misscleavages,
-            min_da,
-            max_da,
-
-            // i/o
-            zip_output,
-
-            // runtime settings
-            bpcsr_reader_hash_bits,
-            bpcsr_reader_bin_size,
-            bpcsr_reader_job_splits,
-            bpcsr_reader_job_depth,
-            bpcsr_reader_ch_processing_in_size,
-            bpcsr_reader_ch_processing_out_size,
-            bpcsr_reader_ch_dedup_in_size,
-            bpcsr_reader_ch_dedup_out_size,
-        )
-
     emit:
     aa_changes              = ch_mzml
     mzml                    = ch_querybuilder
@@ -211,7 +178,6 @@ workflow PIPELINE_INITIALISATION {
     params_merger_fetch     = merger_fetch_params
     params_database         = database_params
     params_protgraph        = protgraph_params
-    params_bpcsr_reader     = bpcsr_reader_params
 }
 
 /*
