@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
+# Builds the two local images the pipeline uses, from the main branch of each tool.
 set -euo pipefail
 
-build_reader() {
+build_bpcsr2fasta() {
     docker build --no-cache \
-        -f bin/Docker/protgraph_output_reader.Dockerfile \
-        -t bpcsr_to_fasta:latest \
+        -f bin/Docker/bpcsr2fasta.Dockerfile \
+        -t bpcsr2fasta:dev \
         bin/Docker
 }
 
-build_merger() {
+build_variants2uniprot() {
     docker build --no-cache \
-        -f bin/Docker/sp_embl_builder.Dockerfile \
-        -t sp_embl_builder:latest \
+        -f bin/Docker/variants2uniprot.Dockerfile \
+        -t variants2uniprot:dev \
         bin/Docker
 }
 
 case "${1:-all}" in
-    reader)    build_reader ;;
-    merger)    build_merger ;;
-    all)       build_reader && build_merger ;;
-    *)         echo "Usage: $0 [reader|merger|all]" && exit 1 ;;
+    bpcsr2fasta)      build_bpcsr2fasta ;;
+    variants2uniprot) build_variants2uniprot ;;
+    all)              build_bpcsr2fasta && build_variants2uniprot ;;
+    *)                echo "Usage: $0 [bpcsr2fasta|variants2uniprot|all]" && exit 1 ;;
 esac
