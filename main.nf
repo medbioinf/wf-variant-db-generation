@@ -30,7 +30,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     take:
     aa_changes // channel: samplesheet read in from --input
     mzml
-    params_protgraph
     outdir
 
     main:
@@ -41,7 +40,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     VARIANT_DB_GENERATION (
         aa_changes,
         mzml,
-        params_protgraph,
         outdir,
     )
 }
@@ -63,20 +61,6 @@ workflow {
         params.input,
         params.outdir,
 
-        // functional params
-            
-        // ProtGraph
-        params.features,
-        params.digestion,
-        params.protgraph_mass_annotation,
-        params.protgraph_fixed_mod,
-        params.protgraph_var_mod, 
-
-        // shared with bpcsr2fasta
-        params.max_missed_cleavages,
-        params.min_da,
-        params.max_da,
-
         // general params
         params.version,
         params.validate_params,
@@ -85,13 +69,6 @@ workflow {
         params.help,
         params.help_full,
         params.show_hidden,
-        
-
-
-
-        // ProtGraph options
-        params.protgraph_elbpcsr_pdb, 
-        params.protgraph_additional_params,
 
         // query builder
         params.query_builder_ppm,
@@ -104,7 +81,6 @@ workflow {
     NFCORELIKE_VARIANT_DB_GENERATION (
         PIPELINE_INITIALISATION.out.aa_changes,
         PIPELINE_INITIALISATION.out.mzml,
-        PIPELINE_INITIALISATION.out.params_protgraph,
         params.outdir,
     )
     //

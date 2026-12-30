@@ -30,21 +30,6 @@ workflow PIPELINE_INITIALISATION {
     input
     outdir          //  string: The output directory where the results will be saved
 
-    // functional params
-        
-    // ProtGraph
-    features
-    digestion
-    mass_annotation
-    fixed_mod
-    var_mod 
-    
-
-    // shared with bpcsr2fasta
-    max_missed_cleavages
-    min_da
-    max_da
-
     // general params
     version           // boolean: Display version and exit
     validate_params   // boolean: Boolean whether to validate parameters against the schema at runtime
@@ -54,15 +39,8 @@ workflow PIPELINE_INITIALISATION {
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
 
-
-
-    // ProtGraph options
-    elbpcsr_pdb
-    protgraph_additional_params
-
     //query builder params
     query_builder_ppm
-
 
     main:
 
@@ -128,26 +106,10 @@ workflow PIPELINE_INITIALISATION {
         tuple(meta, mzml, query_builder_ppm)
     }
 
-    def protgraph_params = 
-        tuple(
-            features,
-            digestion, 
-            elbpcsr_pdb, 
-            max_missed_cleavages,
-            min_da, 
-            max_da,
-            mass_annotation,
-            fixed_mod,
-            var_mod,
-
-            protgraph_additional_params,
-        )
-
     emit:
     aa_changes              = ch_mzml
     mzml                    = ch_querybuilder
     versions                = ch_versions
-    params_protgraph        = protgraph_params
 }
 
 /*
@@ -249,7 +211,6 @@ def methodsDescriptionText(mqc_methods_yaml) {
     // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
     // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
     // meta["tool_bibliography"] = toolBibliographyText()
-
 
     def methods_text = mqc_methods_yaml.text
 

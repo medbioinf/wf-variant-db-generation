@@ -7,7 +7,7 @@ include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_variant-db-generation_pipeline'
 include { VARIANTS2UNIPROT } from '../modules/local/variants2uniprot'
-include { PROTGRAPH } from '../modules/local/protgraph/main.nf'
+include { PROTGRAPH } from '../modules/local/protgraph'
 include { BPCSR2FASTA } from '../modules/local/bpcsr2fasta'
 include { BCFTOOLSPLUGINSPLITVEP } from '../modules/local/bcftoolspluginsplitvep'
 include { QUERYBUILDER } from '../modules/local/querybuilder/main.nf'
@@ -23,7 +23,6 @@ workflow VARIANT_DB_GENERATION {
     take:
     ch_aa_changes // channel: samplesheet read in from --input
     ch_mzml
-    protgraph_params
     outdir              // path: output directory
 
     main:
@@ -45,7 +44,13 @@ workflow VARIANT_DB_GENERATION {
         params.ensembl_api_fallback,
     )
     
-    PROTGRAPH(VARIANTS2UNIPROT.out.flat_file, protgraph_params)
+    PROTGRAPH(
+        VARIANTS2UNIPROT.out.flat_file,
+        params.features,
+        params.digestion,
+        params.protgraph_fixed_mod ?: '',    // a process value input can't be null
+        params.protgraph_variable_mod ?: '',
+    )
 
     QUERYBUILDER(ch_mzml)
 

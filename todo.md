@@ -35,7 +35,7 @@ what was worth keeping is redone in the steps below.
   `--version`, `0.1.0-dev`). One image for `bpcsr2fasta` and `recover_metadata`.
   Bioconda deferred. No Singularity URLs: not needed outside nf-core proper, and
   Nextflow converts plain Docker names for Singularity itself.
-- **protgraph 0.3.13** (newest on biocontainers and PyPI), if the check below passes.
+- **protgraph 0.3.13** (newest on biocontainers and PyPI); the check below passed.
 - **References:** plain path params, no download module: a wrong release would introduce
   errors the user doesn't see. `docs/usage.md` gets an explicit section, like
   variants2uniprot's "Data sources example (human)".
@@ -72,8 +72,14 @@ what was worth keeping is redone in the steps below.
    (`.nf-core.yml` lets lint skip its `${projectDir}` default). Checked with the local
    binary (real run + stub) on the tool's 39-entry test XML.
 4. [x] References in `docs/usage.md` (no download): sources, effect of each missing file, matching releases, accession lists.
-5. [ ] `PROTGRAPH`: one image for all engines (0.3.13), `--num_of_processes ${task.cpus}`,
-   pdb default 2, `extra_protgraph_args`.
+5. [x] `PROTGRAPH`: one image for all engines (0.3.13), `--num_of_processes ${task.cpus}`,
+   pdb default 2, `extra_protgraph_args`. Also: `-elbpcsr -amw` fixed in the script
+   (checked: without `-amw` the weights are 0 and bpcsr2fasta finds nothing, 0 instead of
+   7074 peptides, with only a warning), so `protgraph_mass_annotation` is gone; the
+   `--pep_*` filters are gone (peptide-export options, no effect on the .bpcsr); mods as
+   `<aa>:<mass>` lists (`protgraph_fixed_mod`, `protgraph_variable_mod`); statistics CSV
+   emitted; `protgraph_params` tuple gone, the workflow reads params. Checked in Docker on
+   the 39-entry flat file: the same 7074 peptides as a manual run; mods; stub.
 6. [ ] Params, schema, init subworkflow: new/removed params with correct descriptions;
    performance params feed `ext.args`; fix the swapped `ch_mzml`/`aa_changes` names.
 7. [ ] Outputs to `${outdir}/database/`, the `.bpcsr` included (`link` mode suggested).
@@ -100,6 +106,7 @@ same counts (18,046,082 peptides, 18,151,489 accession ids), digest fingerprints
 (they may depend on accession numbering, which follows graph order). Pending: an
 **Order-free comparison passes:** per peptide, sequence + sorted accession names,
 hashed and sorted: identical for both (18,046,082 peptides, `dae30cd3…`), the same
-accession names; only their numbering differs (it follows graph order). Running: the full
-production build with 0.3.13 (`full.sh`, `full.log`), compared by size and counts with the
-0.3.12 production file (922,041,765 peptides, 1,157,647,294 accession ids).
+accession names; only their numbering differs (it follows graph order). Full production
+build with 0.3.13 (`full.sh`, `full.log`): 1620 s, 3,189,503,060 bytes (the same size as
+the 0.3.12 production file); bpcsr2fasta on it: 922,041,765 peptides and 1,157,647,294
+accession ids, as with 0.3.12, no duplicate sequences. **0.3.13 passes.**

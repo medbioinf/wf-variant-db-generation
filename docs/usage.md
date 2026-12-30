@@ -242,6 +242,20 @@ A pipeline might not always support every possible argument or option of a parti
 
 To learn how to provide additional arguments to a particular tool of the pipeline, please see the [customising tool arguments](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#modifying-tool-arguments) section of the nf-core website.
 
+For the three main tools there is also a parameter that appends arguments directly:
+`--extra_variants2uniprot_args`, `--extra_protgraph_args` and `--extra_bpcsr2fasta_args`
+(e.g. `--extra_bpcsr2fasta_args '--bucket_size 32'` for one of bpcsr2fasta's hidden
+knobs). They come after everything the pipeline sets. A flag the pipeline already sets
+behaves differently per tool:
+
+- variants2uniprot and bpcsr2fasta stop with an error.
+- ProtGraph gives no error. A flag with one value takes the last one, so yours wins
+  (e.g. a second `-elbpcsr_pdbs` or `--num_of_processes`). A flag that collects values
+  adds yours to the pipeline's: `-ft`, `--digestion`, `-fm` and `-vm`, so another `-ft`
+  adds a feature to those of `--features`. ProtGraph's peptide filters (`--pep_*`) have
+  no effect on the `.bpcsr`; use `--min_da`, `--max_da` and `--max_missed_cleavages`
+  instead.
+
 ### nf-core/configs
 
 In most cases, you will only need to create a custom config as a one-off but if you and others within your organisation are likely to be running nf-core pipelines regularly and need to use the same settings regularly it may be a good idea to request that your custom config file is uploaded to the `nf-core/configs` git repository. Before you do this please can you test that the config file works with your pipeline of choice using the `-c` parameter. You can then create a pull request to the `nf-core/configs` repository with the addition of your config file, associated documentation file (see examples in [`nf-core/configs/docs`](https://github.com/nf-core/configs/tree/master/docs)), and amending [`nfcore_custom.config`](https://github.com/nf-core/configs/blob/master/nfcore_custom.config) to include your custom profile.

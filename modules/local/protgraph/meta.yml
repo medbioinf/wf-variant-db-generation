@@ -1,54 +1,64 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
-# # TODO nf-core: Add a description of the module and list keywords
 name: "protgraph"
-description: write your description here
+description: |
+  Builds protein graphs from a UniProt flat file, with the selected features (variants,
+  isoforms, ...) and modifications, and exports them as binary CSR (.bpcsr) with
+  monoisotopic weights, the input of bpcsr2fasta.
 keywords:
-  - sort
-  - example
-  - genomics
+  - proteomics
+  - protein graphs
+  - variants
+  - peptides
 tools:
-  ## TODO nf-core: Add a description and other details for the software below
   - "protgraph":
-      description: "ProtGraph, a graph generator for proteins."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
+      description: "ProtGraph, a graph generator for proteins"
+      homepage: "https://github.com/mpc-bioinformatics/ProtGraph"
+      documentation: "https://github.com/mpc-bioinformatics/ProtGraph#readme"
+      tool_dev_url: "https://github.com/mpc-bioinformatics/ProtGraph"
       doi: ""
       licence: ["BSD-3-clause"]
-      identifier: null
+      identifier: ""
 
 input:
-  ### TODO nf-core: Add a description of all of the variables used as input
   - - meta:
         type: map
         description: |
           Groovy Map containing sample information
           e.g. `[ id:'sample1' ]`
-    - bam:
+    - flat_file:
         type: file
-        description: Sorted BAM/CRAM/SAM file
-        pattern: "*.{bam,cram,sam}"
-        ontologies:
-          - edam: "http://edamontology.org/format_2572" # BAM
-          - edam: "http://edamontology.org/format_2573" # CRAM
-          - edam: "http://edamontology.org/format_3462" # SAM
+        description: UniProt flat file (SwissProt/EMBL text format)
+        pattern: "*.{txt,dat}"
+  - features:
+      type: string
+      description: Feature tables to build into the graphs, comma-separated (e.g. `VARIANT,VAR_SEQ`), or ALL / NONE
+  - digestion:
+      type: string
+      description: Digestion method, one of gluc, trypsin, skip, full
+  - fixed_mods:
+      type: string
+      description: Fixed modifications, `<aa>:<delta mass>` comma-separated (e.g. `C:57.021464`), or '' for none
+  - variable_mods:
+      type: string
+      description: Variable modifications, `<aa>:<delta mass>` comma-separated (e.g. `M:15.994915`), or '' for none
 
 output:
-  ### TODO nf-core: Add a description of all of the variables used as output
-  bam:
+  bpcsr:
     - - meta:
           type: map
-          description: |
-            Groovy Map containing sample information
-            e.g. `[ id:'sample1' ]`
-      - "*.bam":
+          description: Groovy Map containing sample information
+      - "${prefix}/database.bpcsr":
           type: file
-          description: Sorted BAM/CRAM/SAM file
-          pattern: "*.{bam,cram,sam}"
-          ontologies:
-            - edam: "http://edamontology.org/format_2572" # BAM
-            - edam: "http://edamontology.org/format_2573" # CRAM
-            - edam: "http://edamontology.org/format_3462" # SAM
+          description: The graphs in binary CSR format, with monoisotopic weights
+          pattern: "database.bpcsr"
+  statistics:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}.graph_statistics.csv":
+          type: file
+          description: Per protein, the size of its graph
+          pattern: "*.graph_statistics.csv"
   versions_protgraph:
     - - "${task.process}":
           type: string
@@ -56,7 +66,7 @@ output:
       - "protgraph":
           type: string
           description: The name of the tool
-      - "protgraph --version":
+      - "python -c \"import importlib.metadata as m; print(m.version('protgraph'))\"":
           type: eval
           description: The expression to obtain the version of the tool
 
@@ -68,7 +78,7 @@ topics:
       - protgraph:
           type: string
           description: The name of the tool
-      - protgraph --version:
+      - "python -c \"import importlib.metadata as m; print(m.version('protgraph'))\"":
           type: eval
           description: The expression to obtain the version of the tool
 authors:

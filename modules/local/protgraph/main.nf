@@ -1,79 +1,56 @@
+// ProtGraph: protein graphs from a UniProt flat file, exported as binary CSR (.bpcsr) for
+// bpcsr2fasta (https://github.com/mpc-bioinformatics/ProtGraph).
+//
+// -elbpcsr and -amw are fixed: bpcsr2fasta reads the .bpcsr, and without the monoisotopic
+// weights every peptide weighs 0, so the database comes out empty (with only a warning).
+// Settings that change the graphs are inputs; the export's tuning comes from
+// task.ext.args (conf/modules.config). ProtGraph's peptide filters (--pep_*) only act on
+// its own peptide exports, not on the .bpcsr, so they are not set.
 process PROTGRAPH {
     tag "$meta.id"
-    label 'process_low'
+    label 'process_high'
 
     conda "${moduleDir}/environment.yml"
-    container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/protgraph:0.3.11--pyhdfd78af_0':
-        'quay.io/biocontainers/protgraph:0.3.12--pyhdfd78af_0' }"
+    container 'quay.io/biocontainers/protgraph:0.3.13--pyhdfd78af_0'
 
     input:
-    tuple val(meta), path(input)
-    tuple val(features),
-        val(digestion), 
-        val(elbpcsr_pdb), 
-        val(max_miscleavages),
-        val(pep_min_weight), 
-        val(pep_max_weight),
-        val(mass_annotation),
-        val(fixed_mod),
-        val(var_mod), 
-        val(protgraph_additional_params)
+    tuple val(meta), path(flat_file)  // UniProt flat file (SwissProt/EMBL text)
+    val features                      // feature tables to build in, comma-separated, e.g. VARIANT,VAR_SEQ
+    val digestion                     // gluc, trypsin, skip or full
+    val fixed_mods                    // fixed modifications, `<aa>:<delta mass>` comma-separated, or '' for none
+    val variable_mods                 // variable modifications, `<aa>:<delta mass>` comma-separated, or '' for none
 
     output:
-    tuple val(meta), path("${prefix}/database.bpcsr"), emit: bpcsr
-    tuple val("${task.process}"), val('protgraph'), val("0.3.12"), topic: versions, emit: versions_protgraph
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val(meta), path("${prefix}/database.bpcsr")         , emit: bpcsr
+    tuple val(meta), path("${prefix}.graph_statistics.csv")   , emit: statistics
+    tuple val("${task.process}"), val('protgraph'), eval("python -c \"import importlib.metadata as m; print(m.version('protgraph'))\""), topic: versions, emit: versions_protgraph
 
     script:
-    def args = task.ext.args ?: ''
-    def feats = "${features}".replace(",", " -ft ")
-    def addititonal_params = protgraph_additional_params ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
-    // TODO nf-core: It MUST be possible to pass additional parameters to the tool as a command-line string via the "task.ext.args" directive
-    // TODO nf-core: If the tool supports multi-threading then you MUST provide the appropriate parameter
-    //               using the Nextflow "task" variable e.g. "--threads $task.cpus"
-    def mass_annot = "-${mass_annotation}"
-    def fixm = ""
-    if (fixed_mod) {
-        fixm = fixed_mod
-    }
-    def varm = ""
-    if (var_mod) {
-        varm = var_mod
-    }
-    """ 
-        protgraph \\
-            -eo ${prefix} \\
-            -elbpcsr_pdb ${elbpcsr_pdb} \\
-            -ft ${feats} \\
-            --digestion ${digestion} \\
-            --pep_miscleavages ${max_miscleavages} \\
-            --pep_min_weight ${pep_min_weight} \\
-            --pep_max_weight ${pep_max_weight} \\
-            ${mass_annot} \\
-            ${fixm} \\
-            ${varm} \\
-            ${args} \\
-            ${addititonal_params} \\
-            ${input}
+    def args          = task.ext.args ?: ''
+    prefix            = task.ext.prefix ?: "${meta.id}"
+    def feature_args  = features.toString().tokenize(',').collect { "-ft ${it.trim()}" }.join(' ')
+    def fixed_args    = fixed_mods    ? fixed_mods.toString().tokenize(',').collect { "-fm ${it.trim()}" }.join(' ')    : ''
+    def variable_args = variable_mods ? variable_mods.toString().tokenize(',').collect { "-vm ${it.trim()}" }.join(' ') : ''
+    """
+    protgraph \\
+        --num_of_processes ${task.cpus} \\
+        --output_csv ${prefix}.graph_statistics.csv \\
+        -eo ${prefix} \\
+        -elbpcsr \\
+        -amw \\
+        ${feature_args} \\
+        --digestion ${digestion} \\
+        ${fixed_args} \\
+        ${variable_args} \\
+        ${args} \\
+        ${flat_file}
     """
 
     stub:
-    def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
-    // TODO nf-core: A stub section should mimic the execution of the original module as best as possible
-    //               Have a look at the following examples:
-    //               Simple example: https://github.com/nf-core/modules/blob/818474a292b4860ae8ff88e149fbcda68814114d/modules/nf-core/bcftools/annotate/main.nf#L47-L63
-    //               Complex example: https://github.com/nf-core/modules/blob/818474a292b4860ae8ff88e149fbcda68814114d/modules/nf-core/bedtools/split/main.nf#L38-L54
-    // TODO nf-core: If the module doesn't use arguments ($args), you SHOULD remove:
-    //               - The definition of args `def args = task.ext.args ?: ''` above.
-    //               - The use of the variable in the script `echo $args ` below.
     """
-    echo $args
-    
-    touch ${prefix}.csv | gzip
+    mkdir ${prefix}
+    touch ${prefix}/database.bpcsr
+    touch ${prefix}.graph_statistics.csv
     """
 }

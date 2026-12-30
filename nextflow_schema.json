@@ -28,14 +28,14 @@
                 "features": {
                     "type": "string",
                     "pattern": "^(?:ALL|NONE|(?:INIT_MET|VARIANT|VAR_SEQ|SIGNAL|MUTAGEN|CONFLICT|PEPTIDE|PROPEP|CHAIN)(?:,(?:INIT_MET|VARIANT|VAR_SEQ|SIGNAL|MUTAGEN|CONFLICT|PEPTIDE|PROPEP|CHAIN))*)$",
-                    "description": "Features to include. Combine values with commas (e.g. \"VARIANT,MUTAGEN\"). Valid values: ALL, NONE, INIT_MET, VARIANT, VAR_SEQ, SIGNAL, MUTAGEN, CONFLICT, PEPTIDE, PROPEP, CHAIN. ALL and NONE are exclusive must be used alone.",
-                    "default": "NONE"
+                    "description": "Features ProtGraph builds into the graphs (`-ft`), comma-separated, e.g. \"VARIANT,MUTAGEN\". Valid values: ALL, NONE, INIT_MET, VARIANT, VAR_SEQ, SIGNAL, MUTAGEN, CONFLICT, PEPTIDE, PROPEP, CHAIN; ALL and NONE only alone.",
+                    "default": "VARIANT,VAR_SEQ"
                 },
                 "digestion": {
                     "type": "string",
                     "enum": ["gluc", "trypsin", "skip", "full"],
                     "default": "trypsin",
-                    "description": "Digestion method. Options: \"gluc\", \"trypsin\", \"skip\", \"full\""
+                    "description": "Digestion method of ProtGraph (`--digestion`): gluc, trypsin, skip or full."
                 },
                 "max_variants": {
                     "type": "integer",
@@ -53,20 +53,20 @@
                 },
                 "max_missed_cleavages": {
                     "type": "integer",
-                    "description": "Missed cleavages per peptide, at most (bpcsr2fasta `--max_missed_cleavages`, protgraph `--pep_miscleavages`).",
+                    "description": "Missed cleavages per peptide, at most (bpcsr2fasta `--max_missed_cleavages`).",
                     "default": 3,
                     "minimum": 0,
                     "maximum": 65535
                 },
                 "min_da": {
                     "type": "integer",
-                    "description": "Lowest peptide mass, in Da (bpcsr2fasta `--lower_bound`, protgraph `--pep_min_weight`). Below 100 Da only the empty peptide adds anything.",
+                    "description": "Lowest peptide mass, in Da (bpcsr2fasta `--lower_bound`). Below 100 Da only the empty peptide adds anything.",
                     "default": 100,
                     "minimum": 0
                 },
                 "max_da": {
                     "type": "integer",
-                    "description": "Highest peptide mass, in Da (bpcsr2fasta `--upper_bound`, protgraph `--pep_max_weight`).",
+                    "description": "Highest peptide mass, in Da (bpcsr2fasta `--upper_bound`).",
                     "default": 10000,
                     "minimum": 0
                 }
@@ -241,34 +241,33 @@
         "protgraph_options": {
             "title": "ProtGraph options",
             "type": "object",
-            "description": "",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Modifications and export tuning of ProtGraph. The graphs are always exported as .bpcsr with monoisotopic weights (`-elbpcsr -amw`), which bpcsr2fasta needs.",
             "default": "",
             "properties": {
-                "protgraph_mass_annotation": {
-                    "type": "string",
-                    "description": "Annotate using monoisotopic or average weights",
-                    "default": "amw",
-                    "enum": ["amw", "aaw"]
-                },
-                "protgraph_elbpcsr_pdb": {
-                    "type": "integer",
-                    "default": 10,
-                    "description": "Upper limit of distinct weight annotations for an edge in protgraph. If more weights are annotated, adjacent weights are merged"
-                },
                 "protgraph_fixed_mod": {
                     "type": "string",
-                    "description": "Add a fixed modification. See ProtGraph documentation for details"
+                    "pattern": "^[A-Z]:-?[0-9]+(\\.[0-9]+)?(,[A-Z]:-?[0-9]+(\\.[0-9]+)?)*$",
+                    "description": "Fixed modifications (`-fm`), `<amino acid>:<delta mass>` comma-separated, e.g. `C:57.021464`. One per amino acid."
                 },
-                "protgraph_var_mod": {
+                "protgraph_variable_mod": {
                     "type": "string",
-                    "description": "Add a variable modification. See ProtGraph documentation for details"
+                    "pattern": "^[A-Z]:-?[0-9]+(\\.[0-9]+)?(,[A-Z]:-?[0-9]+(\\.[0-9]+)?)*$",
+                    "description": "Variable modifications (`-vm`), `<amino acid>:<delta mass>` comma-separated, e.g. `M:15.994915`. One per amino acid; bpcsr2fasta counts them against `max_ptms`."
                 },
-                "protgraph_additional_params": {
+                "protgraph_elbpcsr_pdbs": {
+                    "type": "integer",
+                    "default": 2,
+                    "minimum": 1,
+                    "description": "Weight bounds (pdb entries) stored per node in the .bpcsr (`-elbpcsr_pdbs`; tool default 10). No effect on the results; more make the file larger and the search slower (5 instead of 2: +66% file size, ~30% longer).",
+                    "hidden": true
+                },
+                "extra_protgraph_args": {
                     "type": "string",
-                    "description": "For additional params, see \"https://github.com/mpc-bioinformatics/ProtGraph/tree/master\". This pipeline is not validated for non-default params."
+                    "description": "Further ProtGraph arguments, appended last. A flag also set by the pipeline is not an error: a single-value flag takes the last value, `-ft`, `--digestion`, `-fm` and `-vm` add to the pipeline's. The pipeline is not validated for other settings; ProtGraph's peptide filters (`--pep_*`) have no effect on the .bpcsr.",
+                    "hidden": true
                 }
-            },
-            "required": ["protgraph_mass_annotation", "protgraph_elbpcsr_pdb"]
+            }
         },
         "institutional_config_options": {
             "title": "Institutional config options",
