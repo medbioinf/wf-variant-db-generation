@@ -71,7 +71,7 @@ what was worth keeping is redone in the steps below.
    (the old `ensembl_fallback` was on), `exclude_accessions` the 8-accession list
    (`.nf-core.yml` lets lint skip its `${projectDir}` default). Checked with the local
    binary (real run + stub) on the tool's 39-entry test XML.
-4. [ ] References in `docs/usage.md` (no download).
+4. [x] References in `docs/usage.md` (no download): sources, effect of each missing file, matching releases, accession lists.
 5. [ ] `PROTGRAPH`: one image for all engines (0.3.13), `--num_of_processes ${task.cpus}`,
    pdb default 2, `extra_protgraph_args`.
 6. [ ] Params, schema, init subworkflow: new/removed params with correct descriptions;

@@ -50,6 +50,64 @@ TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
 
+## Reference files
+
+The protein database is built from UniProt and Ensembl files that you download yourself
+and pass as plain paths. The pipeline downloads nothing: which release fits depends on
+your variant annotation (see [Matching releases](#matching-releases)), and a wrong one
+does not make the run fail. All are read as downloaded; `.gz` files are decompressed
+transparently.
+
+| Parameter            | Content                                                                 | Example source (human)                                                                                                                                   | File                                |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `--uniprot_xml`       | UniProt entries; every entry is written to the database                 | [UniProt reference proteome UP000005640](https://ftp.expasy.org/databases/uniprot/current_release/knowledgebase/reference_proteomes/Eukaryota/UP000005640/) | `UP000005640_9606.xml.gz`           |
+| `--ensembl_idmapping` | Links the sample's transcripts (ENST) to UniProt accessions             | [UniProt id mapping by organism](https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/idmapping/by_organism/)                     | `HUMAN_9606_idmapping.dat.gz`       |
+| `--ensembl_fasta`     | Sequences for transcripts that no UniProt entry covers                  | [Ensembl human peptides](https://ftp.ensembl.org/pub/current_fasta/homo_sapiens/pep/)                                                                    | `Homo_sapiens.GRCh38.pep.all.fa.gz` (not `abinitio`) |
+
+```yaml title="params.yaml"
+uniprot_xml: "/refs/UP000005640_9606.xml.gz"
+ensembl_idmapping: "/refs/HUMAN_9606_idmapping.dat.gz"
+ensembl_fasta: "/refs/Homo_sapiens.GRCh38.pep.all.fa.gz"
+```
+
+Every reference is optional; a missing one counts as empty and the run goes on with a
+warning in the variants2uniprot log:
+
+| Left out              | Effect                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--uniprot_xml`        | Only the accessions the sample's transcripts map to (and `--ensure_accessions`) are written, and only with `--uniprot_api_fallback`; otherwise they are logged |
+| `--ensembl_idmapping`  | No accessions are derived from the sample's transcripts. XML entries still get their variants through their own Ensembl cross-references; what is lost are accessions the XML lacks (fetched with `--uniprot_api_fallback`) |
+| `--ensembl_fasta`      | Transcripts without a UniProt entry get no entry of their own, unless `--ensembl_api_fallback` fetches their sequence                  |
+
+The REST API fallbacks are off by default. They fetch only what the local files lack, so
+with all three references set they are rarely needed; without the references, a run
+needs them for any output. Their timeouts and retries are the hidden parameters
+`--api_timeout_secs`, `--api_max_attempts` and `--api_retry_backoff_ms`.
+
+### Matching releases
+
+Every sample variant is checked against the sequence it is placed on; a variant whose
+reference residues do not match is logged and dropped. With a release that does not fit
+the annotation, variants are dropped without the run failing. So:
+
+- take the Ensembl FASTA from the Ensembl release your variants were annotated with (the
+  VEP cache version);
+- take the UniProt XML and the id mapping from the same UniProt release;
+- check the counts of dropped records: variants2uniprot prints them at the end of its
+  run, and its log (`<sample>_logs/`, emitted by the `VARIANTS2UNIPROT` process) lists
+  every dropped record.
+
+### Accession lists
+
+- `--exclude_accessions`: canonical accessions left out of the database, one per line.
+  The default, [`assets/exclude_accessions.txt`](../assets/exclude_accessions.txt), holds
+  8 very large proteins (titin, mucin-16, ...) that make ProtGraph run for a very long
+  time. The list is provisional and chosen by hand, not by a rule (see
+  [`assets/README.md`](../assets/README.md)). Pass an empty file to keep every protein.
+  Isoform accessions (e.g. `P04637-2`) are ignored; the file can't hold comments.
+- `--ensure_accessions`: accessions to write in addition to the XML entries, one per line,
+  e.g. to fetch entries the XML lacks with `--uniprot_api_fallback`.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
