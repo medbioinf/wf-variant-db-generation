@@ -31,11 +31,10 @@ lint:
     - .prettierignore
     - .github/CONTRIBUTING.md
   multiqc_config: false
-  nextflow_config:
-    - manifest.name
-    - manifest.homePage
-    - config_defaults:
-        - params.exclude_accessions
+  # TODO: remove both when nf-core/tools supports typed params (main.nf params block);
+  # 4.2.2 looks for every default in nextflow.config (https://nf-co.re/blog/2026/parameter-types)
+  nextflow_config: false
+  schema_params: false
 nf_core_version: 4.2.2
 repository_type: pipeline
 template:

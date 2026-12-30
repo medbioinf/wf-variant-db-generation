@@ -25,22 +25,15 @@ include { UTILS_NEXTFLOW_PIPELINE   } from '../../nf-core/utils_nextflow_pipelin
 workflow PIPELINE_INITIALISATION {
 
     take:
-
-    // main i/o params
-    input
-    outdir          //  string: The output directory where the results will be saved
-
-    // general params
     version           // boolean: Display version and exit
     validate_params   // boolean: Boolean whether to validate parameters against the schema at runtime
     monochrome_logs   // boolean: Do not use coloured log outputs
-    nextflow_cli_args //   array: List of positional nextflow CLI args   
-    help              // boolean: Display help message and exit
+    nextflow_cli_args //   array: List of positional nextflow CLI args
+    outdir            //  string: The output directory where the results will be saved
+    input             //    path: Path to input samplesheet
+    help              //  string: Display help message and exit (a flag, or a parameter name)
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
-
-    //query builder params
-    query_builder_ppm
 
     main:
 
@@ -92,24 +85,13 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    ch_samplesheet = channel
+    channel
         .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, aa_change, mzml ->
-            tuple(meta, aa_change, mzml)
-        }
-
-    ch_mzml = ch_samplesheet.map { meta, aa_change, _mzml ->
-        tuple(meta, aa_change)
-    }
-
-    ch_querybuilder = ch_samplesheet.map { meta, _aa_change, mzml ->
-        tuple(meta, mzml, query_builder_ppm)
-    }
+        .set { ch_samplesheet }
 
     emit:
-    aa_changes              = ch_mzml
-    mzml                    = ch_querybuilder
-    versions                = ch_versions
+    samplesheet = ch_samplesheet // channel: [ meta, vcf, mzml ]
+    versions    = ch_versions
 }
 
 /*
@@ -145,20 +127,6 @@ workflow PIPELINE_COMPLETION {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-//
-// Validate channels from input samplesheet
-//
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
-
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
-    }
-
-    return [ metas[0], fastqs ]
-}
 //
 // Generate methods description for MultiQC
 //

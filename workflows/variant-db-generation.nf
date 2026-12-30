@@ -21,24 +21,27 @@ include { QUERYBUILDER } from '../modules/local/querybuilder/main.nf'
 workflow VARIANT_DB_GENERATION {
 
     take:
-    ch_aa_changes // channel: samplesheet read in from --input
-    ch_mzml
-    outdir              // path: output directory
+    ch_samplesheet // channel: [ meta, vcf, mzml ] from --input
+    outdir         // string: output directory
 
     main:
 
     def ch_versions = channel.empty()
 
-    BCFTOOLSPLUGINSPLITVEP(ch_aa_changes)
+    def ch_vcf  = ch_samplesheet.map { meta, vcf, _mzml -> [ meta, vcf ] }
+    def ch_mzml = ch_samplesheet.map { meta, _vcf, mzml -> [ meta, mzml, params.query_builder_ppm ] }
 
-    // An unset reference is passed as [] (left out); see docs/usage.md
+    BCFTOOLSPLUGINSPLITVEP(ch_vcf)
+
+    // An unset reference is passed as [] (left out); see docs/usage.md. The paths were
+    // checked when the pipeline started (typed params).
     VARIANTS2UNIPROT(
         BCFTOOLSPLUGINSPLITVEP.out.gz,
-        optionalFile(params.uniprot_xml),
-        optionalFile(params.ensembl_fasta),
-        optionalFile(params.ensembl_idmapping),
-        optionalFile(params.ensure_accessions),
-        optionalFile(params.exclude_accessions),
+        params.uniprot_xml ?: [],
+        params.ensembl_fasta ?: [],
+        params.ensembl_idmapping ?: [],
+        params.ensure_accessions ?: [],
+        params.exclude_accessions ?: [],
         params.include_uniprot_variants,
         params.uniprot_api_fallback,
         params.ensembl_api_fallback,
@@ -95,11 +98,6 @@ workflow VARIANT_DB_GENERATION {
         )
     emit:
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
-}
-
-// A file param as a process input: the file, or [] when it's unset
-def optionalFile(path) {
-    return path ? file(path, checkIfExists: true) : []
 }
 
 /*

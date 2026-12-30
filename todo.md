@@ -80,8 +80,19 @@ what was worth keeping is redone in the steps below.
    `<aa>:<mass>` lists (`protgraph_fixed_mod`, `protgraph_variable_mod`); statistics CSV
    emitted; `protgraph_params` tuple gone, the workflow reads params. Checked in Docker on
    the 39-entry flat file: the same 7074 peptides as a manual run; mods; stub.
-6. [ ] Params, schema, init subworkflow: new/removed params with correct descriptions;
-   performance params feed `ext.args`; fix the swapped `ch_mzml`/`aa_changes` names.
+6. [x] Params, schema, init subworkflow. Typed `params {}` block in `main.nf` (37 params;
+   `nextflow.config` keeps only what configs read first: outdir, publish_dir_mode,
+   monochrome_logs, trace_report_suffix, pipelines_testdata_base_path, config_profile_*,
+   custom_config_*). The init subworkflow is the template's again (emits the samplesheet);
+   the workflow splits it into VCF and mzML (fixes the swapped names). Samplesheet schema:
+   the broken `anyOf` on a `ranges` column is gone, mzML required, unique samples.
+   `validate_params` on by default. nf-core subworkflows updated (the old
+   `utils_nextflow_pipeline` overflowed on `Path` params), so nf-schema 3.0.0.
+   `.nf-core.yml`: `nextflow_config` and `schema_params` lint off until nf-core/tools
+   supports typed params (4.2.2 doesn't). Checked: schema and `main.nf` agree (types,
+   defaults); stub run of the whole pipeline, 2 samples, 10/10; a mistyped param, a bad
+   modification and a duplicate sample fail at start. Nextflow 26.10.9 quirk: `-stub`
+   puts `true` into `args`, so stub runs warn about a positional argument.
 7. [ ] Outputs to `${outdir}/database/`, the `.bpcsr` included (`link` mode suggested).
 8. [ ] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
    (`[meta, database_dir, ids_file]`), `--mode recover --database <dir> --ids_file <file>`.
@@ -90,12 +101,10 @@ what was worth keeping is redone in the steps below.
     tiny mzML), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
     README, `docs/usage.md`, `docs/output.md`, CHANGELOG.
 
-## Open: boolean params from the command line (Nextflow ≥ 26.04)
+## Boolean params from the command line (Nextflow ≥ 26.04): solved
 
-Nextflow 26.10.9 keeps an untyped CLI param as a String: `--zip_output false` gives
-`"false"`, which Groovy treats as true (25.10.4 still converted it to a Boolean; nf-schema
-validates but does not convert back). Typed params (`params { zip_output: Boolean = true }`
-in `main.nf`) are converted. Decided (30 Dec): typed params block in `main.nf`, with step 6.
+Nextflow 26.10.9 keeps an untyped CLI param as a String (`--zip_output false` gave
+`"false"`, which Groovy treats as true). Solved in step 6 by the typed params block.
 
 ## protgraph 0.3.13 check (30 Dec, `/home/ubuntu/bench_scratch/pg0313/`)
 

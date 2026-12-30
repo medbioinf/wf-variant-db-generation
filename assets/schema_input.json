@@ -18,23 +18,17 @@
                 "format": "file-path",
                 "exists": true,
                 "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.vcf(\\.gz)?$",
-                "errorMessage": "aa_changes must be a valid path to a '.vcf' or '.vcf.gz' file"
+                "errorMessage": "aa_changes must be a path to a VEP-annotated '.vcf' or '.vcf.gz' file"
             },
             "mzml": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
                 "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.mz[Mm][Ll](\\.gz)?$",
-                "errorMessage": "mzml must be a valid path to a '.mzML' file"
+                "errorMessage": "mzml must be a path to a '.mzML' file"
             }
         },
-        "required": ["sample", "aa_changes"],
-        "anyOf": [
-            { "required": ["ranges"] },
-            { "required": ["mzml"] }
-        ],
-        "errorMessage": {
-            "anyOf": "At least one of 'ranges' or 'mzml' must be provided"
-        }
-    }
+        "required": ["sample", "aa_changes", "mzml"]
+    },
+    "uniqueEntries": ["sample"]
 }

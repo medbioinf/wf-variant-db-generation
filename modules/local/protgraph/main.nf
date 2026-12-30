@@ -28,9 +28,9 @@ process PROTGRAPH {
     script:
     def args          = task.ext.args ?: ''
     prefix            = task.ext.prefix ?: "${meta.id}"
-    def feature_args  = features.toString().tokenize(',').collect { "-ft ${it.trim()}" }.join(' ')
-    def fixed_args    = fixed_mods    ? fixed_mods.toString().tokenize(',').collect { "-fm ${it.trim()}" }.join(' ')    : ''
-    def variable_args = variable_mods ? variable_mods.toString().tokenize(',').collect { "-vm ${it.trim()}" }.join(' ') : ''
+    def feature_args  = features.toString().tokenize(',').collect { feature -> "-ft ${feature.trim()}" }.join(' ')
+    def fixed_args    = fixed_mods    ? fixed_mods.toString().tokenize(',').collect { mod -> "-fm ${mod.trim()}" }.join(' ')    : ''
+    def variable_args = variable_mods ? variable_mods.toString().tokenize(',').collect { mod -> "-vm ${mod.trim()}" }.join(' ') : ''
     """
     protgraph \\
         --num_of_processes ${task.cpus} \\
