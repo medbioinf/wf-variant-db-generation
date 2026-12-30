@@ -1,8 +1,18 @@
-repository_type: pipeline
-
-nf_core_version: 3.5.2
-
 lint:
+  files_exist:
+    - assets/multiqc_config.yml
+    - assets/email_template.html
+    - assets/sendmail_template.txt
+    - assets/email_template.txt
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-variant-db-generation_logo_light.png
+    - docs/images/nf-core-variant-db-generation_logo_light.png
+    - docs/images/nf-core-variant-db-generation_logo_dark.png
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/workflows/awstest.yml
+    - .github/workflows/awsfulltest.yml
+    - conf/igenomes.config
+    - conf/igenomes_ignored.config
   files_unchanged:
     - .prettierignore
     - .github/CONTRIBUTING.md
@@ -20,32 +30,19 @@ lint:
     - .prettierignore
     - .prettierignore
     - .github/CONTRIBUTING.md
+  multiqc_config: false
   nextflow_config:
     - manifest.name
     - manifest.homePage
-  multiqc_config: false
-  files_exist:
-    - assets/multiqc_config.yml
-    - assets/email_template.html
-    - assets/sendmail_template.txt
-    - assets/email_template.txt
-    - CODE_OF_CONDUCT.md
-    - assets/nf-core-variant-db-generation_logo_light.png
-    - docs/images/nf-core-variant-db-generation_logo_light.png
-    - docs/images/nf-core-variant-db-generation_logo_dark.png
-    - .github/ISSUE_TEMPLATE/config.yml
-    - .github/workflows/awstest.yml
-    - .github/workflows/awsfulltest.yml
-    - conf/igenomes.config
-    - conf/igenomes_ignored.config
-
+nf_core_version: 4.2.2
+repository_type: pipeline
 template:
-  org: nf-core-like
-  name: variant-db-generation
-  description: TODO
   author: Tim Sengenhoff
-  version: 1.0.0dev
-  force: true
+  description: TODO
+  force: false
+  is_nfcore: false
+  name: variant-db-generation
+  org: nf-core-like
   outdir: .
   skip_features:
     - igenomes
@@ -58,4 +55,4 @@ template:
     - email
     - adaptivecard
     - slackreport
-  is_nfcore: false
+  version: 1.0.0dev

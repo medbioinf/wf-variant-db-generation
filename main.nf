@@ -36,7 +36,8 @@ workflow NFCORELIKE_VARIANT-DB-GENERATION {
     // WORKFLOW: Run pipeline
     //
     VARIANT-DB-GENERATION (
-        samplesheet
+        samplesheet,
+        params.outdir,
     )
 }
 /*
@@ -73,7 +74,6 @@ workflow {
     // SUBWORKFLOW: Run completion tasks
     //
     PIPELINE_COMPLETION (
-        params.outdir,
         params.monochrome_logs,
     )
 }
