@@ -54,17 +54,7 @@ workflow PIPELINE_INITIALISATION {
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
 
-    // merger source database params
-    uniprot_accessions
-    ebi_variants
-    ebi_source_type
-    uniprot_variants
-    ensembl_fallback
 
-    // merger fetch params
-    merger_timeout_secs
-    merger_fetch_retries
-    merger_retry_backoff_ms
 
     // ProtGraph options
     elbpcsr_pdb
@@ -138,24 +128,6 @@ workflow PIPELINE_INITIALISATION {
         tuple(meta, mzml, query_builder_ppm)
     }
 
-    def database_params = 
-        tuple(
-            uniprot_accessions,
-            ebi_variants,
-            ebi_source_type,
-            uniprot_variants,
-            ensembl_fallback
-        )
-
-    def merger_fetch_params = 
-        tuple(
-            merger_timeout_secs,
-            merger_fetch_retries,
-            merger_retry_backoff_ms
-        )
-    
-
-
     def protgraph_params = 
         tuple(
             features,
@@ -175,8 +147,6 @@ workflow PIPELINE_INITIALISATION {
     aa_changes              = ch_mzml
     mzml                    = ch_querybuilder
     versions                = ch_versions
-    params_merger_fetch     = merger_fetch_params
-    params_database         = database_params
     params_protgraph        = protgraph_params
 }
 

@@ -30,8 +30,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     take:
     aa_changes // channel: samplesheet read in from --input
     mzml
-    params_database
-    params_merger_fetch
     params_protgraph
     outdir
 
@@ -43,8 +41,6 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     VARIANT_DB_GENERATION (
         aa_changes,
         mzml,
-        params_database,
-        params_merger_fetch,
         params_protgraph,
         outdir,
     )
@@ -90,19 +86,8 @@ workflow {
         params.help_full,
         params.show_hidden,
         
-        // Source database params
 
-        // merger source database params
-        params.uniprot_accessions,
-        params.ebi_variants,
-        params.ebi_source_type,
-        params.uniprot_variants,
-        params.ensembl_fallback,
 
-        // merger fetch params
-        params.merger_timeout_secs,
-        params.merger_fetch_retries,
-        params.merger_retry_backoff_ms,
 
         // ProtGraph options
         params.protgraph_elbpcsr_pdb, 
@@ -119,8 +104,6 @@ workflow {
     NFCORELIKE_VARIANT_DB_GENERATION (
         PIPELINE_INITIALISATION.out.aa_changes,
         PIPELINE_INITIALISATION.out.mzml,
-        PIPELINE_INITIALISATION.out.params_database,
-        PIPELINE_INITIALISATION.out.params_merger_fetch,
         PIPELINE_INITIALISATION.out.params_protgraph,
         params.outdir,
     )

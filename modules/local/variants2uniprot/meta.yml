@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "variants2uniprot"
+description: |
+  Builds a UniProt flat file as input for ProtGraph: the UniProt entries, with the
+  sample's ENST-based variants written into the entries they map to, and synthetic
+  entries for transcripts without a UniProt mapping.
+keywords:
+  - proteomics
+  - variants
+  - uniprot
+  - ensembl
+  - protgraph
+tools:
+  - "variants2uniprot":
+      description: "Truncated UniProt flat files with sample variants, as input for ProtGraph"
+      homepage: "https://github.com/Sengenhoff-tim/variants2uniprot"
+      documentation: "https://github.com/Sengenhoff-tim/variants2uniprot#readme"
+      tool_dev_url: "https://github.com/Sengenhoff-tim/variants2uniprot"
+      doi: ""
+      licence: null
+      identifier: null
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - sample_variants:
+        type: file
+        description: |
+          Sample variants, one `<ENST>[.<version>]` and `<pos><ref>><pos><alt>` per line;
+          [] for none (only UniProt variants are written)
+        pattern: "*.txt"
+  - uniprot_xml:
+      type: file
+      description: UniProt XML, e.g. a reference proteome; [] to take entries only from the UniProt API
+      pattern: "*.xml{,.gz}"
+  - ensembl_fasta:
+      type: file
+      description: Ensembl protein FASTA, sequences for transcripts without a UniProt mapping; [] if none
+      pattern: "*.{fa,fasta}{,.gz}"
+  - ensembl_idmapping:
+      type: file
+      description: UniProt id mapping (its Ensembl_TRS lines link ENSTs to accessions); [] if none
+      pattern: "*.dat{,.gz}"
+  - ensure_accessions:
+      type: file
+      description: Accessions to ensure in the output, one per line; [] if none
+      pattern: "*.txt"
+  - exclude_accessions:
+      type: file
+      description: Canonical accessions to leave out, one per line; [] if none
+      pattern: "*.txt"
+  - include_uniprot_variants:
+      type: boolean
+      description: Keep UniProt's own variant annotations
+  - uniprot_api_fallback:
+      type: boolean
+      description: Fetch accessions missing from the XML from the UniProt REST API
+  - ensembl_api_fallback:
+      type: boolean
+      description: Fetch transcripts missing from the FASTA from the Ensembl REST API
+
+output:
+  flat_file:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}.txt":
+          type: file
+          description: UniProt flat file, the input of ProtGraph
+          pattern: "*.txt"
+  logs:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${prefix}_logs":
+          type: directory
+          description: The run's log, with every event, including skipped and malformed records
+  versions_variants2uniprot:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "variants2uniprot":
+          type: string
+          description: The name of the tool
+      - "variants2uniprot --version | sed 's/^variants2uniprot //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - variants2uniprot:
+          type: string
+          description: The name of the tool
+      - variants2uniprot --version | sed 's/^variants2uniprot //':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@sengenhoff-tim"
+maintainers:
+  - "@sengenhoff-tim"

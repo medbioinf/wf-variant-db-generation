@@ -6,7 +6,7 @@
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_variant-db-generation_pipeline'
-include { ADDVARIANTS } from '../modules/local/addvariants/main.nf'
+include { VARIANTS2UNIPROT } from '../modules/local/variants2uniprot'
 include { PROTGRAPH } from '../modules/local/protgraph/main.nf'
 include { BPCSR2FASTA } from '../modules/local/bpcsr2fasta'
 include { BCFTOOLSPLUGINSPLITVEP } from '../modules/local/bcftoolspluginsplitvep'
@@ -23,8 +23,6 @@ workflow VARIANT_DB_GENERATION {
     take:
     ch_aa_changes // channel: samplesheet read in from --input
     ch_mzml
-    database_params
-    merger_fetch_params
     protgraph_params
     outdir              // path: output directory
 
@@ -34,9 +32,20 @@ workflow VARIANT_DB_GENERATION {
 
     BCFTOOLSPLUGINSPLITVEP(ch_aa_changes)
 
-    ADDVARIANTS(BCFTOOLSPLUGINSPLITVEP.out.gz, database_params, merger_fetch_params)
+    // An unset reference is passed as [] (left out); see docs/usage.md
+    VARIANTS2UNIPROT(
+        BCFTOOLSPLUGINSPLITVEP.out.gz,
+        optionalFile(params.uniprot_xml),
+        optionalFile(params.ensembl_fasta),
+        optionalFile(params.ensembl_idmapping),
+        optionalFile(params.ensure_accessions),
+        optionalFile(params.exclude_accessions),
+        params.include_uniprot_variants,
+        params.uniprot_api_fallback,
+        params.ensembl_api_fallback,
+    )
     
-    PROTGRAPH(ADDVARIANTS.out.txt, protgraph_params)
+    PROTGRAPH(VARIANTS2UNIPROT.out.flat_file, protgraph_params)
 
     QUERYBUILDER(ch_mzml)
 
@@ -81,6 +90,11 @@ workflow VARIANT_DB_GENERATION {
         )
     emit:
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
+}
+
+// A file param as a process input: the file, or [] when it's unset
+def optionalFile(path) {
+    return path ? file(path, checkIfExists: true) : []
 }
 
 /*

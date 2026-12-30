@@ -156,60 +156,84 @@
                 }
             }
         },
-        "protein_database_merger_options": {
-            "title": "protein database merger options",
+        "variants2uniprot_options": {
+            "title": "variants2uniprot options",
             "type": "object",
-            "description": "Controls the source database for ProtGraph",
-            "default": "",
+            "fa_icon": "fas fa-database",
+            "description": "Reference files and settings for building ProtGraph's input from UniProt and the sample variants. All references are optional plain paths; nothing is downloaded (see docs/usage.md).",
             "properties": {
-                "uniprot_accessions": {
+                "uniprot_xml": {
                     "type": "string",
-                    "description": "list file of uniprot accessions. See README for details"
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.xml(\\.gz)?$",
+                    "description": "UniProt XML (`.xml` or `.xml.gz`), e.g. the reference proteome `UP000005640_9606.xml.gz`. Every entry is written, except the excluded ones. Unset: entries only from `uniprot_api_fallback`."
                 },
-                "uniprot_variants": {
-                    "type": "boolean",
-                    "description": "include native variants of UniProt",
-                    "default": true
-                },
-                "ebi_variants": {
-                    "type": "boolean",
-                    "description": "include variants from the REST API of EBI",
-                    "default": true
-                },
-                "ebi_source_type": {
+                "ensembl_fasta": {
                     "type": "string",
-                    "description": "Filter EBI variants by source, using the filter of the REST API. Allowed values: \"uniprot, large scale study, mixed, clinvar, nci-tcga, cosmic curated, ensembl, gnomad, topmed, exac\""
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(fa|fasta)(\\.gz)?$",
+                    "description": "Ensembl protein FASTA (`.fa` or `.fa.gz`), e.g. `Homo_sapiens.GRCh38.pep.all.fa.gz`: sequences for transcripts without a UniProt mapping. Unset: only from `ensembl_api_fallback`."
                 },
-                "ensembl_fallback": {
+                "ensembl_idmapping": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.dat(\\.gz)?$",
+                    "description": "UniProt id mapping (`.dat` or `.dat.gz`), e.g. `HUMAN_9606_idmapping.dat.gz`. Links the sample's ENSTs to accessions. Unset: no accessions are derived from the sample variants."
+                },
+                "ensure_accessions": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Accessions to ensure in the output, one per line, in addition to the XML entries."
+                },
+                "exclude_accessions": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Canonical accessions to leave out, one per line. Defaults to `assets/exclude_accessions.txt`: 8 very large proteins (titin, mucin-16, ...) that make ProtGraph run for a very long time, chosen by hand and provisional (see `assets/README.md`). An empty file keeps every protein.",
+                    "help_text": "Only whole entries can be excluded: isoform accessions (e.g. `P04637-2`) are logged and ignored. The file can't hold comments.",
+                    "default": "${projectDir}/assets/exclude_accessions.txt"
+                },
+                "include_uniprot_variants": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Use Ensembl as fallback if no UniProt entry can be found"
-                }
-            },
-            "required": ["uniprot_accessions"]
-        },
-        "merger_technical_parameters": {
-            "title": "merger technical parameters",
-            "type": "object",
-            "description": "",
-            "default": "",
-            "properties": {
-                "merger_timeout_secs": {
+                    "description": "Keep UniProt's own variant annotations (the sample's variants are written either way)."
+                },
+                "uniprot_api_fallback": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Fetch accessions missing from `uniprot_xml` from the UniProt REST API. Off: they are only logged."
+                },
+                "ensembl_api_fallback": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Fetch transcripts missing from `ensembl_fasta` from the Ensembl REST API."
+                },
+                "api_timeout_secs": {
                     "type": "integer",
-                    "description": "Per-request timeout, in seconds, for outgoing REST calls (UniProt, EBI, Ensembl). Covers connect + write + read for a single attempt; each attempt is retried independently on failure.",
-                    "default": 30,
+                    "minimum": 1,
+                    "description": "Timeout per REST request attempt, in seconds (`--api-timeout-secs`; tool default 30).",
                     "hidden": true
                 },
-                "merger_retry_backoff_ms": {
+                "api_max_attempts": {
                     "type": "integer",
-                    "description": "Base backoff, in milliseconds, between retry attempts. Doubles after each retry",
-                    "default": 500,
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Attempts per REST request, including the first (`--api-max-attempts`; tool default 5). Client errors are not retried.",
                     "hidden": true
                 },
-                "merger_fetch_retries": {
+                "api_retry_backoff_ms": {
                     "type": "integer",
-                    "description": "Number of retry attempts (including the first) for each fetch",
-                    "default": 5,
+                    "minimum": 0,
+                    "description": "Base backoff between attempts in ms, doubling after each (`--api-retry-backoff-ms`; tool default 500).",
+                    "hidden": true
+                },
+                "extra_variants2uniprot_args": {
+                    "type": "string",
+                    "description": "Further variants2uniprot arguments, appended last. A flag also set by the pipeline is an error.",
                     "hidden": true
                 }
             }
@@ -370,10 +394,7 @@
             "$ref": "#/$defs/input_output_options"
         },
         {
-            "$ref": "#/$defs/protein_database_merger_options"
-        },
-        {
-            "$ref": "#/$defs/merger_technical_parameters"
+            "$ref": "#/$defs/variants2uniprot_options"
         },
         {
             "$ref": "#/$defs/protgraph_options"

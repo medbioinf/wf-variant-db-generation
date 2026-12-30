@@ -61,11 +61,16 @@ what was worth keeping is redone in the steps below.
    100, `bpcsr2fasta_*`, `extra_bpcsr2fasta_args`) and schema group already done here;
    the old `bpcsr_reader_*` params are gone. Checked with the local binary (zip, no zip,
    stub) on `bench_pdbs/inputs/dense_pdb1`. nf-test for the module comes with step 10.
-3. [ ] `VARIANTS2UNIPROT` (was ADDVARIANTS): path inputs sample variants, uniprot_xml,
+3. [x] `VARIANTS2UNIPROT` (was ADDVARIANTS): path inputs sample variants, uniprot_xml,
    ensembl_fasta, ensembl_idmapping, ensure_accessions, exclude_accessions (`[]` if
    absent); `val()` for include_uniprot_variants, uniprot_api_fallback,
    ensembl_api_fallback; `--api-*` and `--log-dir` via `ext.args`; no hardcoded paths;
    drop `assets/TRS_idmap.txt.gz`; log dir as emit; version from `--version`.
+   Done that way, except: `--log-dir` is set by the module (`<prefix>_logs`), not
+   `ext.args`, so it can be emitted. Defaults follow the tool: both API fallbacks off
+   (the old `ensembl_fallback` was on), `exclude_accessions` the 8-accession list
+   (`.nf-core.yml` lets lint skip its `${projectDir}` default). Checked with the local
+   binary (real run + stub) on the tool's 39-entry test XML.
 4. [ ] References in `docs/usage.md` (no download).
 5. [ ] `PROTGRAPH`: one image for all engines (0.3.13), `--num_of_processes ${task.cpus}`,
    pdb default 2, `extra_protgraph_args`.
@@ -84,7 +89,7 @@ what was worth keeping is redone in the steps below.
 Nextflow 26.10.9 keeps an untyped CLI param as a String: `--zip_output false` gives
 `"false"`, which Groovy treats as true (25.10.4 still converted it to a Boolean; nf-schema
 validates but does not convert back). Typed params (`params { zip_output: Boolean = true }`
-in `main.nf`) are converted. Decide with step 6: typed params block, or another way.
+in `main.nf`) are converted. Decided (30 Dec): typed params block in `main.nf`, with step 6.
 
 ## protgraph 0.3.13 check (30 Dec, `/home/ubuntu/bench_scratch/pg0313/`)
 
