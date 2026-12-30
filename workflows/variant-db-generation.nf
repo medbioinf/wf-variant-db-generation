@@ -27,9 +27,11 @@ workflow VARIANT_DB_GENERATION {
     merger_fetch_params
     protgraph_params
     bpcsr_reader_params
+    outdir              // path: output directory
+
     main:
 
-    ch_versions = channel.empty()
+    def ch_versions = channel.empty()
 
     BCFTOOLSPLUGINSPLITVEP(ch_aa_changes)
 
@@ -62,19 +64,16 @@ workflow VARIANT_DB_GENERATION {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
-            storeDir: "${params.outdir}/pipeline_info",
+            storeDir: "${outdir}/pipeline_info",
             name:  'variant-db-generation_software_'  + 'versions.yml',
             sort: true,
             newLine: true
-        ).set { ch_collated_versions }
-
-
+        )
     emit:
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
-
 }
 
 /*

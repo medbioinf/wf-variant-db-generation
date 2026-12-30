@@ -10,3 +10,6 @@ null/
 samplesheet.csv
 nf-params*
 .vscode/
+.lineage/
+.nf-test/
+.nf-test.log

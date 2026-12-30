@@ -34,6 +34,7 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
     params_merger_fetch
     params_protgraph
     params_bpcsr_reader
+    outdir
 
     main:
 
@@ -47,6 +48,7 @@ workflow NFCORELIKE_VARIANT_DB_GENERATION {
         params_merger_fetch,
         params_protgraph,
         params_bpcsr_reader,
+        outdir,
     )
 }
 /*
@@ -135,12 +137,12 @@ workflow {
         PIPELINE_INITIALISATION.out.params_merger_fetch,
         PIPELINE_INITIALISATION.out.params_protgraph,
         PIPELINE_INITIALISATION.out.params_bpcsr_reader,
+        params.outdir,
     )
     //
     // SUBWORKFLOW: Run completion tasks
     //
     PIPELINE_COMPLETION (
-        params.outdir,
         params.monochrome_logs,
     )
 }
