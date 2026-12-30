@@ -97,8 +97,20 @@ what was worth keeping is redone in the steps below.
 8. [ ] Recovery: `RECOVERMETADATA` module, `RECOVER_METADATA` subworkflow
    (`[meta, database_dir, ids_file]`), `--mode recover --database <dir> --ids_file <file>`.
 9. [x] `conf/base.config` back to the nf-core template (labels, `maxRetries 1`).
+11. [ ] Ranges instead of mzML (added 30 Dec; before 10): samplesheet column `ranges`, a
+    ready query file (`lower,upper` header, one mass range per line, as bpcsr2fasta reads
+    it), as an alternative to `mzml`: exactly one of the two per row (schema `oneOf`, with
+    an error message naming both). The workflow branches: mzML rows go through
+    QUERYBUILDER, ranges rows straight to the join with the graphs. Not checked by the
+    pipeline beyond the schema; bpcsr2fasta rejects a malformed file with the line.
+12. [ ] Variants optional (added 30 Dec; before 10): `aa_changes` may be empty in the
+    samplesheet. Such rows skip BCFTOOLSPLUGINSPLITVEP and pass `[]` as sample variants,
+    so the database holds UniProt's known variants only (`include_uniprot_variants`;
+    with that off as well, the reference proteins only). To decide when doing it: rows
+    without variants all build the same flat file and graphs, so build them once and
+    share them (keyed by the references, not the sample) instead of once per sample.
 10. [ ] Small test dataset (a few variants, XML/FASTA/id mapping cut to a few proteins, a
-    tiny mzML), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
+    tiny mzML, a ranges file, a row without variants), `test` profile, nf-test (stubs + one real run), `nf-core pipelines lint`,
     README, `docs/usage.md`, `docs/output.md`, CHANGELOG.
 
 ## Boolean params from the command line (Nextflow ≥ 26.04): solved
